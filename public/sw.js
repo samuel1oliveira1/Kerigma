@@ -3,8 +3,8 @@
  * - Arquivos do Next (/_next/static) e ícones: cache primeiro (têm nome com hash).
  * - Dados do Supabase (outro domínio) nunca passam por aqui.
  */
-const VERSAO = "kerigma-v3";
-const ESSENCIAIS = ["/", "/mensagem", "/biblia", "/pregar", "/telao", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const VERSAO = "kerigma-v4";
+const ESSENCIAIS = ["/", "/mensagem", "/biblia", "/pregar", "/telao", "/ebd", "/ebd/importar", "/ebd/aula", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
@@ -51,6 +51,8 @@ self.addEventListener("fetch", (evento) => {
   if (pedido.method !== "GET") return;
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;
+  // Buscas de lições no servidor nunca vão para o cache.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (pedido.mode === "navigate") {
     evento.respondWith(redePrimeiro(pedido, "/offline.html"));
@@ -61,6 +63,7 @@ self.addEventListener("fetch", (evento) => {
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/pdfjs/") ||
     (url.pathname.startsWith("/biblia/") && url.pathname.endsWith(".json"))
   ) {
     evento.respondWith(cachePrimeiro(pedido));

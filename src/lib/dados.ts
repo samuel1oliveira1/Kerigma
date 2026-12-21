@@ -5,6 +5,7 @@ import {
   type Compromisso,
   type Mensagem,
 } from "./sermao";
+import { normalizarLicao, type Licao } from "./licao";
 
 /** Tudo o que as telas precisam ler e gravar. */
 export interface Repositorio {
@@ -14,12 +15,23 @@ export interface Repositorio {
   salvarMensagem(m: Mensagem): Promise<void>;
   excluirMensagem(id: string): Promise<void>;
   proximoCompromisso(): Promise<Compromisso | null>;
+  listarLicoes(): Promise<Licao[]>;
+  obterLicao(id: string): Promise<Licao | null>;
+  /** Cria ou atualiza. */
+  salvarLicao(l: Licao): Promise<void>;
+  excluirLicao(id: string): Promise<void>;
+}
+
+/** Lições: a próxima aula primeiro, depois as mais recentes. */
+export function ordenarLicoes(lista: Licao[]): Licao[] {
+  return [...lista].sort((a, b) => (b.data ?? b.criadoEm).localeCompare(a.data ?? a.criadoEm));
 }
 
 // ─── Modo aparelho (localStorage) ────────────────────────────
 
 const CHAVE_MENSAGENS = "kerigma:mensagens";
 const CHAVE_COMPROMISSOS = "kerigma:compromissos";
+const CHAVE_LICOES = "kerigma:licoes";
 
 function ler<T>(chave: string): T[] {
   try {
@@ -66,6 +78,24 @@ export const repositorioLocal: Repositorio = {
         .filter((c) => c.inicio >= agora)
         .sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null
     );
+  },
+  async listarLicoes() {
+    return ordenarLicoes(ler<Licao>(CHAVE_LICOES).map(normalizarLicao));
+  },
+  async obterLicao(id) {
+    const l = ler<Licao>(CHAVE_LICOES).find((x) => x.id === id);
+    return l ? normalizarLicao(l) : null;
+  },
+  async salvarLicao(l) {
+    const todas = ler<Licao>(CHAVE_LICOES);
+    const atual = { ...l, atualizadoEm: new Date().toISOString() };
+    const i = todas.findIndex((x) => x.id === l.id);
+    if (i >= 0) todas[i] = atual;
+    else todas.unshift(atual);
+    gravar(CHAVE_LICOES, todas);
+  },
+  async excluirLicao(id) {
+    gravar(CHAVE_LICOES, ler<Licao>(CHAVE_LICOES).filter((x) => x.id !== id));
   },
 };
 
@@ -149,6 +179,27 @@ export function repositorioSupabase(sb: SupabaseClient): Repositorio {
         .maybeSingle();
       falhar(error);
       return (data as Compromisso | null) ?? null;
+    },
+    async listarLicoes() {
+      const { data, error } = await sb.from("licoes").select("id,dados").order("data", { ascending: false });
+      falhar(error);
+      return ordenarLicoes((data as { id: string; dados: Licao }[]).map((r) => normalizarLicao({ ...r.dados, id: r.id })));
+    },
+    async obterLicao(id) {
+      const { data, error } = await sb.from("licoes").select("id,dados").eq("id", id).maybeSingle();
+      falhar(error);
+      return data ? normalizarLicao({ ...(data.dados as Licao), id: data.id as string }) : null;
+    },
+    async salvarLicao(l) {
+      const dados = { ...l, atualizadoEm: new Date().toISOString() };
+      const { error } = await sb
+        .from("licoes")
+        .upsert({ id: l.id, titulo: l.titulo, data: l.data, dados }, { onConflict: "id" });
+      falhar(error);
+    },
+    async excluirLicao(id) {
+      const { error } = await sb.from("licoes").delete().eq("id", id);
+      falhar(error);
     },
   };
 }

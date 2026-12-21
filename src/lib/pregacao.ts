@@ -1,6 +1,7 @@
 // Transforma a mensagem em uma sequência de tópicos para o púlpito e o telão.
 import { ROMANOS, ordemDasPartes, type Mensagem } from "./sermao";
 import { lerReferencia } from "./biblia";
+import { juntarLista, type Licao } from "./licao";
 
 /** "v.1", "vv. 2-3" ou "2b" viram "Romanos 12:1" usando o texto-base da mensagem. */
 export function completarReferencia(ref: string, base: string | undefined): string | undefined {
@@ -154,6 +155,117 @@ export function montarTopicos(m: Mensagem): Topico[] {
 
   if (!topicos.length) adicionar({ id: "titulo", rotulo: "Mensagem", titulo, notas: [], slide: { titulo, ref: refBase } });
   else if (pendentes.length) topicos[topicos.length - 1].notas.push(...pendentes);
+  return topicos;
+}
+
+// ─── Aula da EBD ──────────────────────────────────────────────
+
+export function montarTopicosLicao(l: Licao): Topico[] {
+  const titulo = limpo(l.titulo) || "Lição";
+  const rotuloLicao = l.numero ? `Lição ${l.numero}` : "EBD";
+  const topicos: Topico[] = [];
+  const d = l.dinamica;
+  const dinamica = (): Topico | null =>
+    limpo(d.descricao)
+      ? {
+          id: "dinamica",
+          rotulo: `Dinâmica · ${d.duracao} min`,
+          titulo: limpo(d.titulo) || "Dinâmica",
+          notas: [{ texto: limpo(d.descricao) }],
+          slide: { titulo: limpo(d.titulo) || "Dinâmica", ref: `${rotuloLicao} · ${titulo}` },
+        }
+      : null;
+  const inserirDinamica = (momento: string) => {
+    if (d.momento === momento) {
+      const t = dinamica();
+      if (t) topicos.push(t);
+    }
+  };
+
+  // Abertura: Texto Áureo, hinos e palavra-chave
+  const abertura: Nota[] = [];
+  if (limpo(l.verdadePratica)) abertura.push({ rotulo: "Verdade prática", texto: limpo(l.verdadePratica) });
+  if (l.hinos.length) abertura.push({ rotulo: "Hinos da Harpa", texto: juntarLista(l.hinos) });
+  if (limpo(l.palavraChave))
+    abertura.push({ rotulo: "Palavra-chave", texto: [limpo(l.palavraChave), limpo(l.palavraChaveDef)].filter(Boolean).join(": ") });
+  if (limpo(l.objetivoGeral)) abertura.push({ rotulo: "Objetivo geral", texto: limpo(l.objetivoGeral), aplicacao: true });
+  topicos.push({
+    id: "abertura",
+    rotulo: "Abertura",
+    titulo,
+    notas: limpo(l.textoAureo)
+      ? [{ rotulo: "Texto Áureo", texto: `“${limpo(l.textoAureo)}”${l.textoAureoRef ? ` (${l.textoAureoRef})` : ""}` }, ...abertura]
+      : abertura,
+    slide: limpo(l.textoAureo)
+      ? { titulo, corpo: `“${limpo(l.textoAureo)}”`, ref: l.textoAureoRef || rotuloLicao }
+      : { titulo, ref: rotuloLicao },
+  });
+  if (limpo(l.leituraRef) || limpo(l.leituraTexto))
+    topicos.push({
+      id: "leitura",
+      rotulo: "Leitura em classe",
+      titulo: limpo(l.leituraRef) || "Leitura bíblica em classe",
+      notas: limpo(l.leituraTexto) ? [{ texto: limpo(l.leituraTexto) }] : [],
+      slide: { titulo: limpo(l.leituraRef) || "Leitura bíblica", corpo: limpo(l.leituraTexto) || undefined },
+    });
+  inserirDinamica("abertura");
+  if (limpo(l.introducao))
+    topicos.push({
+      id: "introducao",
+      rotulo: "Introdução",
+      titulo: "Introdução",
+      notas: [{ texto: limpo(l.introducao) }],
+      slide: { titulo, ref: rotuloLicao },
+    });
+
+  for (const t of l.topicos) {
+    const notas: Nota[] = [];
+    if (limpo(t.nota)) notas.push({ rotulo: "Minhas anotações", texto: limpo(t.nota), aplicacao: true });
+    if (limpo(t.objetivo)) notas.push({ rotulo: "Objetivo", texto: limpo(t.objetivo) });
+    if (t.subtopicos.length)
+      notas.push({ rotulo: "Subtópicos", texto: t.subtopicos.map((s, j) => `${j + 1}. ${limpo(s.titulo) || "Subtópico"}`).join("\n") });
+    const tituloTop = limpo(t.titulo) || `Tópico ${t.numero}`;
+    topicos.push({
+      id: `top-${t.id}`,
+      rotulo: `Tópico ${t.numero}`,
+      titulo: `${t.numero}. ${tituloTop}`,
+      notas,
+      slide: { titulo: tituloTop, ref: `${rotuloLicao} · ${titulo}` },
+    });
+    t.subtopicos.forEach((s, j) => {
+      const n: Nota[] = limpo(s.texto) ? [{ texto: limpo(s.texto) }] : [];
+      const ts = limpo(s.titulo) || `Subtópico ${j + 1}`;
+      topicos.push({
+        id: `top-${t.id}-${j}`,
+        rotulo: `Tópico ${t.numero} · ${j + 1}`,
+        titulo: `${j + 1}. ${ts}`,
+        notas: n,
+        slide: { titulo: ts, ref: `${t.numero}. ${tituloTop}` },
+      });
+    });
+    if (limpo(t.sinopse)) topicos[topicos.length - 1].notas.push({ rotulo: "Sinopse do tópico", texto: limpo(t.sinopse) });
+    inserirDinamica(t.numero);
+  }
+
+  if (limpo(l.conclusao))
+    topicos.push({
+      id: "conclusao",
+      rotulo: "Conclusão",
+      titulo: "Conclusão",
+      notas: [{ texto: limpo(l.conclusao) }],
+      slide: { titulo, ref: rotuloLicao },
+    });
+  if (l.perguntas.length)
+    topicos.push({
+      id: "revisando",
+      rotulo: "Revisando o conteúdo",
+      titulo: "Revisando o conteúdo",
+      notas: l.perguntas.map((p, i) => ({ texto: `${i + 1}. ${p.pergunta}${p.resposta ? `\n→ ${p.resposta}` : ""}` })),
+      slide: { titulo: "Revisando o conteúdo", corpo: l.perguntas.map((p, i) => `${i + 1}. ${p.pergunta}`).join("\n") },
+    });
+  inserirDinamica("fim");
+  // Momento escolhido que não existe mais (tópico apagado): a dinâmica vai para o fim.
+  if (limpo(d.descricao) && !topicos.some((t) => t.id === "dinamica")) topicos.push(dinamica()!);
   return topicos;
 }
 

@@ -116,7 +116,22 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 - Teclado / passador de slides: → ↓ PageDown espaço avançam; ← ↑ PageUp voltam; **B** tela preta.
 - A tela fica acesa enquanto prega (Wake Lock, quando o navegador permite). Letra A−/A+.
 
+## Telas 5 e 6 · EBD
+
+- **`/ebd`** — minhas aulas, com a *próxima aula* em destaque.
+- **`/ebd/importar`** — traz a lição por **PDF** (texto lido no aparelho com PDF.js),
+  **texto colado** ou **link** do site Estudantes da Bíblia (buscado pelo servidor em `/api/licao`,
+  que só aceita esse site). O reconhecimento (`src/lib/licao.ts`) separa número, data, título,
+  Texto Áureo, verdade prática, leituras, hinos, objetivos, palavra-chave, introdução,
+  tópicos I–III com subtópicos e sinopse, conclusão e “Revisando o conteúdo”.
+  Se algo não for reconhecido, dá para corrigir à mão (“Corrigir dados”).
+- **`/ebd/aula?id=`** — abas **Lição** (objetivos, subtópicos, anotações por tópico),
+  **PDF** (marca-texto amarelo/verde/azul e notas coladas; o PDF fica só no aparelho, em IndexedDB),
+  **Dinâmica** (a sua + sugestões montadas com os dados da lição) e **Levar** (checklist).
+- **Dar aula** abre o mesmo púlpito do Modo pregação (`/pregar?l=`), com 45 min,
+  tópicos da lição, a dinâmica no momento escolhido e o telão.
+- Nuvem: rode também `supabase/migrations/0002_licoes.sql`.
+
 ## Próximas etapas
 
-5 e 6 · EBD (importar e preparar aula) ·
 7 · Indicações · 8 · Painel do desenvolvedor.

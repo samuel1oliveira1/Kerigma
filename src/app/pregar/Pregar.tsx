@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useExigirSessao } from "@/lib/sessao";
 import { nomePasta, type Mensagem } from "@/lib/sermao";
+import type { Licao } from "@/lib/licao";
 import {
   CANAL_TELAO,
   corDoTempo,
   formatarTempo,
   montarTopicos,
+  montarTopicosLicao,
   type MensagemTelao,
   type Topico,
 } from "@/lib/pregacao";
@@ -28,15 +30,16 @@ interface EstadoPregacao {
 }
 
 const CHAVE_DURACAO = "kerigma:duracao";
+const CHAVE_DURACAO_AULA = "kerigma:duracao-aula";
 const CHAVE_FONTE = "kerigma:fonte-pregacao";
 const chaveEstado = (id: string) => `kerigma:pregacao:${id}`;
 
-function lerEstado(id: string): EstadoPregacao {
+function lerEstado(id: string, duracaoPadrao: number, chaveDuracao: string): EstadoPregacao {
   const padrao: EstadoPregacao = {
     indice: 0,
     acumulado: 0,
     inicio: null,
-    duracao: Number(localStorage.getItem(CHAVE_DURACAO)) || 30,
+    duracao: Number(localStorage.getItem(chaveDuracao)) || duracaoPadrao,
     fonte: Number(localStorage.getItem(CHAVE_FONTE)) || 17,
     preto: false,
   };
@@ -110,18 +113,37 @@ function Escolher() {
   );
 }
 
-// ─── Púlpito ──────────────────────────────────────────────────
-function Pulpito({ id }: { id: string }) {
+// ─── O que vai para o púlpito: uma mensagem ou uma aula da EBD ───
+interface Fonte {
+  /** Chave do estado guardado (tópico atual e cronômetro). */
+  chave: string;
+  titulo: string;
+  subtitulo: string;
+  topicos: Topico[];
+  sairHref: string;
+  /** Endereço do estudo da Bíblia para uma referência. */
+  bibliaHref: (ref: string) => string;
+  refPadrao: string;
+  duracaoPadrao: number;
+  chaveDuracao: string;
+}
+
+function Carregando({ erro, voltar }: { erro: string; voltar: { href: string; rotulo: string } }) {
+  if (!erro) return <div className="carregando">Preparando o púlpito…</div>;
+  return (
+    <main className="app">
+      <div className="aviso erro">{erro}</div>
+      <Link href={voltar.href} className="botao-contorno">
+        {voltar.rotulo}
+      </Link>
+    </main>
+  );
+}
+
+function PulpitoMensagem({ id }: { id: string }) {
   const s = useExigirSessao();
   const [m, setM] = useState<Mensagem | null>(null);
   const [erro, setErro] = useState("");
-  const [est, setEst] = useState<EstadoPregacao | null>(null);
-  const [agora, setAgora] = useState(() => Date.now());
-  const [telaoVisto, setTelaoVisto] = useState(0);
-  const canal = useRef<BroadcastChannel | null>(null);
-  const areaNotas = useRef<HTMLDivElement>(null);
-
-  // Carregar mensagem e estado salvo
   useEffect(() => {
     if (!s.modo) return;
     let vivo = true;
@@ -133,13 +155,81 @@ function Pulpito({ id }: { id: string }) {
         else setErro("Mensagem não encontrada neste aparelho.");
       })
       .catch((e) => vivo && setErro(e instanceof Error ? e.message : "Erro ao abrir a mensagem."));
-    setEst(lerEstado(id));
     return () => {
       vivo = false;
     };
   }, [s.modo, s.repo, id]);
+  const fonte = useMemo<Fonte | null>(
+    () =>
+      m && {
+        chave: m.id,
+        titulo: m.titulo || "Mensagem sem título",
+        subtitulo: m.textoBase,
+        topicos: montarTopicos(m),
+        sairHref: `/mensagem?id=${m.id}`,
+        bibliaHref: (ref) => `/biblia?m=${m.id}&volta=pregar${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`,
+        refPadrao: m.textoBase,
+        duracaoPadrao: 30,
+        chaveDuracao: CHAVE_DURACAO,
+      },
+    [m],
+  );
+  return fonte ? <Pulpito fonte={fonte} /> : <Carregando erro={erro} voltar={{ href: "/pregar", rotulo: "Escolher outra mensagem" }} />;
+}
 
-  const topicos = useMemo<Topico[]>(() => (m ? montarTopicos(m) : []), [m]);
+function PulpitoLicao({ id }: { id: string }) {
+  const s = useExigirSessao();
+  const [l, setL] = useState<Licao | null>(null);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    if (!s.modo) return;
+    let vivo = true;
+    s.repo
+      .obterLicao(id)
+      .then((r) => {
+        if (!vivo) return;
+        if (r) setL(r);
+        else setErro("Lição não encontrada neste aparelho.");
+      })
+      .catch((e) => vivo && setErro(e instanceof Error ? e.message : "Erro ao abrir a lição."));
+    return () => {
+      vivo = false;
+    };
+  }, [s.modo, s.repo, id]);
+  const fonte = useMemo<Fonte | null>(
+    () =>
+      l && {
+        chave: `licao:${l.id}`,
+        titulo: `${l.numero ? `Lição ${l.numero} · ` : ""}${l.titulo || "Lição sem título"}`,
+        subtitulo: l.leituraRef,
+        topicos: montarTopicosLicao(l),
+        sairHref: `/ebd/aula?id=${l.id}`,
+        bibliaHref: (ref) =>
+          `/biblia?volta=${encodeURIComponent(`/pregar?l=${l.id}`)}${ref ? `&ref=${encodeURIComponent(ref)}` : ""}`,
+        refPadrao: l.leituraRef || l.textoAureoRef,
+        duracaoPadrao: l.duracaoAula,
+        chaveDuracao: CHAVE_DURACAO_AULA,
+      },
+    [l],
+  );
+  return fonte ? <Pulpito fonte={fonte} /> : <Carregando erro={erro} voltar={{ href: "/ebd", rotulo: "Voltar para EBD" }} />;
+}
+
+// ─── Púlpito ──────────────────────────────────────────────────
+function Pulpito({ fonte }: { fonte: Fonte }) {
+  const id = fonte.chave;
+  const [est, setEst] = useState<EstadoPregacao | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
+  const [telaoVisto, setTelaoVisto] = useState(0);
+  const canal = useRef<BroadcastChannel | null>(null);
+  const areaNotas = useRef<HTMLDivElement>(null);
+
+  // Estado guardado (tópico e cronômetro)
+  useEffect(() => {
+    setEst(lerEstado(id, fonte.duracaoPadrao, fonte.chaveDuracao));
+  }, [id, fonte.duracaoPadrao, fonte.chaveDuracao]);
+
+  const topicos = fonte.topicos;
   const indice = est ? Math.min(est.indice, Math.max(0, topicos.length - 1)) : 0;
   const atual = topicos[indice];
   const proximo = topicos[indice + 1];
@@ -185,10 +275,10 @@ function Pulpito({ id }: { id: string }) {
 
   // Canal com o telão
   const enviar = useCallback(() => {
-    if (!canal.current || !atual || !est || !m) return;
-    const msg: MensagemTelao = { tipo: "slide", slide: atual.slide, preto: est.preto, mensagem: m.titulo };
+    if (!canal.current || !atual || !est) return;
+    const msg: MensagemTelao = { tipo: "slide", slide: atual.slide, preto: est.preto, mensagem: fonte.titulo };
     canal.current.postMessage(msg);
-  }, [atual, est, m]);
+  }, [atual, est, fonte.titulo]);
   const enviarRef = useRef(enviar);
   enviarRef.current = enviar;
 
@@ -236,16 +326,7 @@ function Pulpito({ id }: { id: string }) {
     return () => window.removeEventListener("keydown", tecla);
   }, [irPara, mudar]);
 
-  if (erro)
-    return (
-      <main className="app">
-        <div className="aviso erro">{erro}</div>
-        <Link href="/pregar" className="botao-contorno">
-          Escolher outra mensagem
-        </Link>
-      </main>
-    );
-  if (!m || !est || !atual) return <div className="carregando">Preparando o púlpito…</div>;
+  if (!est || !atual) return <div className="carregando">Preparando o púlpito…</div>;
 
   const totalSeg = est.duracao * 60;
   const passadoSeg = (est.acumulado + (est.inicio ? agora - est.inicio : 0)) / 1000;
@@ -268,18 +349,18 @@ function Pulpito({ id }: { id: string }) {
     const w = window.open("/telao", "kerigma-telao", "popup,width=1280,height=720");
     if (!w) alert("O navegador bloqueou a janela do telão. Permita janelas (pop-ups) para o Kerigma e tente de novo.");
   };
-  const refBiblia = atual.slide.ref || m.textoBase;
+  const refBiblia = atual.slide.ref || fonte.refPadrao;
 
   return (
     <div className="pulpito">
       <header className="pulpito-topo">
-        <Link href={`/mensagem?id=${m.id}`} className="botao-icone" aria-label="Sair do modo pregação">
+        <Link href={fonte.sairHref} className="botao-icone" aria-label="Sair do modo pregação">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </Link>
         <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: "var(--texto-3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {[m.titulo || "Mensagem sem título", m.textoBase].filter(Boolean).join(" · ")}
+          {[fonte.titulo, fonte.subtitulo].filter(Boolean).join(" · ")}
         </div>
         <button type="button" className={`selo-telao${conectado ? " ligado" : ""}`} onClick={abrirTelao}>
           <span aria-hidden="true" />
@@ -309,7 +390,7 @@ function Pulpito({ id }: { id: string }) {
               value={est.duracao}
               onChange={(e) => {
                 const d = Number(e.target.value);
-                localStorage.setItem(CHAVE_DURACAO, String(d));
+                localStorage.setItem(fonte.chaveDuracao, String(d));
                 mudar((x) => ({ ...x, duracao: d }));
               }}
             >
@@ -413,7 +494,7 @@ function Pulpito({ id }: { id: string }) {
           Anterior
         </button>
         <Link
-          href={`/biblia?m=${m.id}&volta=pregar${refBiblia ? `&ref=${encodeURIComponent(refBiblia)}` : ""}`}
+          href={fonte.bibliaHref(refBiblia)}
           className="botao-fantasma"
           style={{ background: "rgba(255,255,255,.1)" }}
         >
@@ -434,6 +515,9 @@ function Pulpito({ id }: { id: string }) {
 }
 
 export function Pregar() {
-  const id = useSearchParams().get("m");
-  return id ? <Pulpito key={id} id={id} /> : <Escolher />;
+  const params = useSearchParams();
+  const m = params.get("m");
+  const l = params.get("l");
+  if (l) return <PulpitoLicao key={l} id={l} />;
+  return m ? <PulpitoMensagem key={m} id={m} /> : <Escolher />;
 }

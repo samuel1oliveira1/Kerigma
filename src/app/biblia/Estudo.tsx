@@ -75,7 +75,21 @@ export function Estudo() {
   const s = useExigirSessao();
   const params = useSearchParams();
   const idMensagem = params.get("m");
-  const voltaPregar = params.get("volta") === "pregar";
+  // Para onde o botão de voltar leva: o editor, o púlpito ou a aula da EBD (só endereços do próprio app).
+  const voltaParam = params.get("volta");
+  const voltaPara =
+    voltaParam === "pregar" && idMensagem
+      ? `/pregar?m=${idMensagem}`
+      : voltaParam && voltaParam.startsWith("/") && !voltaParam.startsWith("//")
+        ? voltaParam
+        : idMensagem
+          ? `/mensagem?id=${idMensagem}`
+          : null;
+  const rotuloVolta = voltaPara?.startsWith("/pregar")
+    ? "Voltar para o púlpito"
+    : voltaPara?.startsWith("/ebd")
+      ? "Voltar para a aula"
+      : "Voltar para a mensagem";
   const [ref, setRef] = useState<Referencia | null>(null);
   const [versos, setVersos] = useState<Versiculo[] | null>(null);
   const [erro, setErro] = useState("");
@@ -232,11 +246,11 @@ export function Estudo() {
     <>
       <main className="app" style={{ gap: 14, paddingBottom: sel ? "62vh" : undefined }}>
         <header className="linha" style={{ gap: 6 }}>
-          {idMensagem && (
+          {voltaPara && (
             <Link
-              href={voltaPregar ? `/pregar?m=${idMensagem}` : `/mensagem?id=${idMensagem}`}
+              href={voltaPara}
               className="botao-icone"
-              aria-label={voltaPregar ? "Voltar para o púlpito" : "Voltar para a mensagem"}
+              aria-label={rotuloVolta}
               style={{ marginLeft: -10 }}
             >
               <IconeVoltar />
