@@ -100,7 +100,23 @@ python3 -m venv venv && venv/bin/pip install eflomal
 venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/json --step STEPBible-Data
 ```
 
+## Tela 4 · Modo pregação
+
+`/pregar?m=<id>` (botão **Pregar** no editor, ou a aba Pregar).
+
+- **Tópicos** montados da mensagem na ordem da abordagem (`src/lib/pregacao.ts`):
+  introdução, leitura, proposição, cada divisão e subdivisão, conclusão e apelo.
+  Frase interrogativa e transições aparecem como nota do tópico anterior; partes vazias são puladas.
+- **Cronômetro** com a hora real (não atrasa se a tela apagar): amarelo na metade,
+  vermelho nos 10% finais e, depois do fim, conta o tempo excedido (`+01:20`).
+  Tópico e tempo ficam guardados no aparelho — dá para ir na Bíblia e voltar.
+- **Telão**: o botão *Abrir telão* abre `/telao` em outra janela do mesmo navegador
+  (ligadas por `BroadcastChannel`). Arraste para o projetor e toque em *Tela cheia*.
+  Há *Tela preta* e o selo verde “Telão conectado”.
+- Teclado / passador de slides: → ↓ PageDown espaço avançam; ← ↑ PageUp voltam; **B** tela preta.
+- A tela fica acesa enquanto prega (Wake Lock, quando o navegador permite). Letra A−/A+.
+
 ## Próximas etapas
 
-4 · Modo pregação · 5 e 6 · EBD (importar e preparar aula) ·
+5 e 6 · EBD (importar e preparar aula) ·
 7 · Indicações · 8 · Painel do desenvolvedor.

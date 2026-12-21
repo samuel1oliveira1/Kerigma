@@ -3,8 +3,8 @@
  * - Arquivos do Next (/_next/static) e ícones: cache primeiro (têm nome com hash).
  * - Dados do Supabase (outro domínio) nunca passam por aqui.
  */
-const VERSAO = "kerigma-v2";
-const ESSENCIAIS = ["/", "/mensagem", "/biblia", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const VERSAO = "kerigma-v3";
+const ESSENCIAIS = ["/", "/mensagem", "/biblia", "/pregar", "/telao", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(

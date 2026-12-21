@@ -75,6 +75,7 @@ export function Estudo() {
   const s = useExigirSessao();
   const params = useSearchParams();
   const idMensagem = params.get("m");
+  const voltaPregar = params.get("volta") === "pregar";
   const [ref, setRef] = useState<Referencia | null>(null);
   const [versos, setVersos] = useState<Versiculo[] | null>(null);
   const [erro, setErro] = useState("");
@@ -232,7 +233,12 @@ export function Estudo() {
       <main className="app" style={{ gap: 14, paddingBottom: sel ? "62vh" : undefined }}>
         <header className="linha" style={{ gap: 6 }}>
           {idMensagem && (
-            <Link href={`/mensagem?id=${idMensagem}`} className="botao-icone" aria-label="Voltar para a mensagem" style={{ marginLeft: -10 }}>
+            <Link
+              href={voltaPregar ? `/pregar?m=${idMensagem}` : `/mensagem?id=${idMensagem}`}
+              className="botao-icone"
+              aria-label={voltaPregar ? "Voltar para o púlpito" : "Voltar para a mensagem"}
+              style={{ marginLeft: -10 }}
+            >
               <IconeVoltar />
             </Link>
           )}
