@@ -10,9 +10,11 @@ import {
   ROMANOS,
   TIPOS,
   novaDivisao,
+  novaSubdivisao,
   ordemDasPartes,
   type Bloco,
   type Divisao,
+  type Subdivisao,
   type Estrutura,
   type Mensagem,
 } from "@/lib/sermao";
@@ -50,6 +52,40 @@ function Texto({
     />
   );
 }
+
+// ─── Rótulo pequeno de um campo dentro de uma parte ──────────
+function Campo({
+  rotulo,
+  aplicacao,
+  children,
+}: {
+  rotulo: string;
+  aplicacao?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+      <span
+        style={{
+          fontSize: 11,
+          fontWeight: 600,
+          letterSpacing: 0.5,
+          color: aplicacao ? "var(--ouro-claro)" : "var(--texto-2)",
+        }}
+      >
+        {rotulo}
+        {aplicacao && <span style={{ fontWeight: 500, color: "var(--texto-2)" }}> · opcional</span>}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+const estiloAplicacao: React.CSSProperties = {
+  fontSize: 14,
+  borderColor: "rgba(232,194,106,.4)",
+  background: "rgba(232,194,106,.06)",
+};
 
 // ─── Cartão de uma parte do sermão ───────────────────────────
 function Parte({
@@ -219,12 +255,51 @@ export function Editor() {
   const removerDivisao = (i: number) => {
     if (!m) return;
     const d = m.estrutura.divisoes[i];
-    const temConteudo = d.titulo || d.referencia || d.desenvolvimento || d.transicao;
+    const temConteudo =
+      d.titulo || d.referencia || d.explicacao || d.ilustracao || d.aplicacao || d.transicao || d.subdivisoes.length;
     if (temConteudo && !window.confirm(`Excluir a divisão ${ROMANOS[i] ?? i + 1}${d.titulo ? ` “${d.titulo}”` : ""}?`))
       return;
     mudar((a) => ({
       ...a,
       estrutura: { ...a.estrutura, divisoes: a.estrutura.divisoes.filter((_, j) => j !== i) },
+    }));
+  };
+
+  const mudarSub = (i: number, k: number, parcial: Partial<Subdivisao>) =>
+    mudar((a) => ({
+      ...a,
+      estrutura: {
+        ...a.estrutura,
+        divisoes: a.estrutura.divisoes.map((d, j) =>
+          j === i ? { ...d, subdivisoes: d.subdivisoes.map((x, y) => (y === k ? { ...x, ...parcial } : x)) } : d,
+        ),
+      },
+    }));
+
+  const adicionarSub = (i: number) =>
+    mudar((a) => ({
+      ...a,
+      estrutura: {
+        ...a.estrutura,
+        divisoes: a.estrutura.divisoes.map((d, j) =>
+          j === i ? { ...d, subdivisoes: [...d.subdivisoes, novaSubdivisao()] } : d,
+        ),
+      },
+    }));
+
+  const removerSub = (i: number, k: number) => {
+    if (!m) return;
+    const x = m.estrutura.divisoes[i].subdivisoes[k];
+    if ((x.titulo || x.texto || x.aplicacao) && !window.confirm(`Excluir a subdivisão ${k + 1}${x.titulo ? ` “${x.titulo}”` : ""}?`))
+      return;
+    mudar((a) => ({
+      ...a,
+      estrutura: {
+        ...a.estrutura,
+        divisoes: a.estrutura.divisoes.map((d, j) =>
+          j === i ? { ...d, subdivisoes: d.subdivisoes.filter((_, y) => y !== k) } : d,
+        ),
+      },
     }));
   };
 
@@ -418,13 +493,108 @@ export function Editor() {
                 placeholder={m.tipo === "tematico" ? "Texto" : "v.1"}
               />
             </div>
-            <Texto
-              aria-label={`Desenvolvimento da divisão ${rom}`}
-              valor={d.desenvolvimento}
-              aoMudar={(v) => mudarDivisao(i, { desenvolvimento: v })}
-              placeholder="Explicação, ilustração e aplicação"
-              style={{ fontSize: 14 }}
-            />
+            <Campo rotulo="EXPLICAÇÃO">
+              <Texto
+                aria-label={`Explicação da divisão ${rom}`}
+                valor={d.explicacao}
+                aoMudar={(v) => mudarDivisao(i, { explicacao: v })}
+                placeholder="O que o texto diz e significa"
+                style={{ fontSize: 14 }}
+              />
+            </Campo>
+            <Campo rotulo="ILUSTRAÇÃO">
+              <Texto
+                aria-label={`Ilustração da divisão ${rom}`}
+                valor={d.ilustracao}
+                aoMudar={(v) => mudarDivisao(i, { ilustracao: v })}
+                placeholder="Uma história, um exemplo ou uma imagem"
+                style={{ fontSize: 14 }}
+              />
+            </Campo>
+            <Campo rotulo="APLICAÇÃO" aplicacao>
+              <Texto
+                aria-label={`Aplicação da divisão ${rom}`}
+                valor={d.aplicacao}
+                aoMudar={(v) => mudarDivisao(i, { aplicacao: v })}
+                placeholder="O que isso muda na vida de quem ouve?"
+                style={estiloAplicacao}
+              />
+            </Campo>
+
+            {d.subdivisoes.length > 0 && (
+              <ol
+                aria-label={`Subdivisões da divisão ${rom}`}
+                style={{ listStyle: "none", margin: "4px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}
+              >
+                {d.subdivisoes.map((x, k) => (
+                  <li
+                    key={x.id}
+                    style={{
+                      borderLeft: "2px solid var(--borda)",
+                      paddingLeft: 12,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                    }}
+                  >
+                    <div className="linha entre" style={{ minHeight: 28 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: "var(--texto-2)", letterSpacing: 0.5 }}>
+                        SUBDIVISÃO {rom}.{k + 1}
+                      </span>
+                      <button
+                        className="botao-icone"
+                        style={{ margin: "-8px -8px -8px 0" }}
+                        aria-label={`Excluir subdivisão ${rom}.${k + 1}`}
+                        onClick={() => removerSub(i, k)}
+                      >
+                        <IconeLixeira tamanho={16} />
+                      </button>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 84px", gap: 8, alignItems: "start" }}>
+                      <Texto
+                        aria-label={`Título da subdivisão ${rom}.${k + 1}`}
+                        valor={x.titulo}
+                        aoMudar={(v) => mudarSub(i, k, { titulo: v.replace(/\n/g, " ") })}
+                        placeholder={`${k + 1}. Título`}
+                        style={{ fontSize: 14, fontWeight: 600 }}
+                      />
+                      <input
+                        className="campo"
+                        aria-label={`Referência da subdivisão ${rom}.${k + 1}`}
+                        value={x.referencia}
+                        onChange={(ev) => mudarSub(i, k, { referencia: ev.target.value })}
+                        placeholder="Ref."
+                        style={{ fontSize: 14 }}
+                      />
+                    </div>
+                    <Texto
+                      aria-label={`Texto da subdivisão ${rom}.${k + 1}`}
+                      valor={x.texto}
+                      aoMudar={(v) => mudarSub(i, k, { texto: v })}
+                      placeholder="Explicação e ilustração"
+                      style={{ fontSize: 14 }}
+                    />
+                    <Campo rotulo="APLICAÇÃO" aplicacao>
+                      <Texto
+                        aria-label={`Aplicação da subdivisão ${rom}.${k + 1}`}
+                        valor={x.aplicacao}
+                        aoMudar={(v) => mudarSub(i, k, { aplicacao: v })}
+                        placeholder="Aplicação deste ponto"
+                        style={estiloAplicacao}
+                      />
+                    </Campo>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <button
+              className="pilula"
+              style={{ alignSelf: "flex-start" }}
+              onClick={() => adicionarSub(i)}
+              aria-label={`Adicionar subdivisão na divisão ${rom}`}
+            >
+              <IconeMais tamanho={14} /> Subdivisão
+            </button>
           </Parte>
         );
       }
@@ -465,21 +635,31 @@ export function Editor() {
             rotulo="CONCLUSÃO"
             dica="Recapitule, retome a proposição e aplique. Termine com o apelo e a ministração."
           >
-            <Texto
-              aria-label="Conclusão"
-              valor={e.conclusao}
-              aoMudar={(v) => mudarEstrutura({ conclusao: v })}
-              placeholder="Recapitulação e aplicação"
-            />
-            <span style={{ fontSize: 11, fontWeight: 600, color: "var(--ouro-claro)", letterSpacing: 0.5, marginTop: 2 }}>
-              APELO / MINISTRAÇÃO
-            </span>
-            <Texto
-              aria-label="Apelo e ministração"
-              valor={e.apelo}
-              aoMudar={(v) => mudarEstrutura({ apelo: v })}
-              placeholder="Convite, oração, momento de ministração"
-            />
+            <Campo rotulo="RECAPITULAÇÃO">
+              <Texto
+                aria-label="Recapitulação"
+                valor={e.conclusao}
+                aoMudar={(v) => mudarEstrutura({ conclusao: v })}
+                placeholder="Retome a proposição e as divisões"
+              />
+            </Campo>
+            <Campo rotulo="APLICAÇÃO" aplicacao>
+              <Texto
+                aria-label="Aplicação da conclusão"
+                valor={e.aplicacao}
+                aoMudar={(v) => mudarEstrutura({ aplicacao: v })}
+                placeholder="O que a igreja deve fazer a partir de hoje?"
+                style={estiloAplicacao}
+              />
+            </Campo>
+            <Campo rotulo="APELO / MINISTRAÇÃO">
+              <Texto
+                aria-label="Apelo e ministração"
+                valor={e.apelo}
+                aoMudar={(v) => mudarEstrutura({ apelo: v })}
+                placeholder="Convite, oração, momento de ministração"
+              />
+            </Campo>
           </Parte>
         );
     }

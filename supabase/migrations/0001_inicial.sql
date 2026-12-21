@@ -44,8 +44,10 @@ $$;
 -- ─────────────────────────────────────────────────────────────
 -- Mensagens (sermões)
 -- estrutura (jsonb): introducao, leitura (texto lido), proposicao,
---   interrogativa, divisoes[{id,titulo,referencia,desenvolvimento,transicao}],
---   conclusao, apelo
+--   interrogativa,
+--   divisoes[{id,titulo,referencia,explicacao,ilustracao,aplicacao,transicao,
+--             subdivisoes[{id,titulo,referencia,texto,aplicacao}]}],
+--   conclusao (recapitulação), aplicacao, apelo
 -- ─────────────────────────────────────────────────────────────
 create table if not exists public.mensagens (
   id             uuid primary key default gen_random_uuid(),

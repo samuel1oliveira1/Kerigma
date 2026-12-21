@@ -63,6 +63,16 @@ Título → Introdução → Texto bíblico → … → Conclusão (com apelo/mi
 
 Entre uma divisão e a próxima há sempre uma **sentença de transição**.
 
+### Dentro de cada parte
+
+- **Divisão:** título, referência, **Explicação**, **Ilustração**, **Aplicação** e
+  subdivisões (I.1, I.2…), cada subdivisão com título, referência, texto e **Aplicação**.
+- **Conclusão:** **Recapitulação**, **Aplicação** e **Apelo / ministração**.
+- Todos os campos de aplicação são opcionais: use onde o Espírito e o texto pedirem —
+  em cada divisão, em cada subdivisão ou só na conclusão.
+- Mensagens antigas (com um único campo "Desenvolvimento") são convertidas sozinhas:
+  o texto vai para "Explicação".
+
 ## Próximas etapas
 
 3 · Estudo do texto · 4 · Modo pregação · 5 e 6 · EBD (importar e preparar aula) ·

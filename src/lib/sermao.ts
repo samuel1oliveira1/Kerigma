@@ -1,6 +1,8 @@
 // Modelo do sermão segundo a Homilética:
 // Título, Introdução, Texto bíblico, Proposição (frase tema), Sentença interrogativa,
-// Divisões (com sentenças de transição entre elas) e Conclusão (com apelo/ministração).
+// Divisões (explicação, ilustração, aplicação e subdivisões, com sentenças de transição
+// entre elas) e Conclusão (recapitulação, aplicação e apelo/ministração).
+// A aplicação é opcional e pode aparecer em cada divisão, em cada subdivisão e na conclusão.
 
 export type Pasta = "cultos" | "jovens" | "ebd" | "celulas";
 export type TipoSermao = "tematico" | "textual" | "expositivo";
@@ -52,11 +54,22 @@ export const ABORDAGENS: { id: Abordagem; nome: string; descricao: string }[] = 
   },
 ];
 
+export interface Subdivisao {
+  id: string;
+  titulo: string;
+  referencia: string;
+  texto: string;
+  aplicacao: string;
+}
+
 export interface Divisao {
   id: string;
   titulo: string;
   referencia: string;
-  desenvolvimento: string;
+  explicacao: string;
+  ilustracao: string;
+  aplicacao: string;
+  subdivisoes: Subdivisao[];
   /** Sentença de transição que liga esta divisão à próxima. */
   transicao: string;
 }
@@ -68,7 +81,10 @@ export interface Estrutura {
   proposicao: string;
   interrogativa: string;
   divisoes: Divisao[];
+  /** Recapitulação da conclusão. */
   conclusao: string;
+  /** Aplicação final (opcional). */
+  aplicacao: string;
   apelo: string;
 }
 
@@ -99,8 +115,26 @@ export function novoId(): string {
   });
 }
 
-export function novaDivisao(parcial: Partial<Divisao> = {}): Divisao {
-  return { id: novoId(), titulo: "", referencia: "", desenvolvimento: "", transicao: "", ...parcial };
+export function novaSubdivisao(parcial: Partial<Subdivisao> = {}): Subdivisao {
+  return { titulo: "", referencia: "", texto: "", aplicacao: "", ...parcial, id: parcial.id ?? novoId() };
+}
+
+type DivisaoAntiga = Partial<Divisao> & { desenvolvimento?: string };
+
+export function novaDivisao(parcial: DivisaoAntiga = {}): Divisao {
+  const { desenvolvimento, ...resto } = parcial;
+  return {
+    titulo: "",
+    referencia: "",
+    ilustracao: "",
+    aplicacao: "",
+    transicao: "",
+    ...resto,
+    // Mensagens antigas tinham um único campo "desenvolvimento": vira a explicação.
+    explicacao: resto.explicacao ?? desenvolvimento ?? "",
+    subdivisoes: Array.isArray(resto.subdivisoes) ? resto.subdivisoes.map((x) => novaSubdivisao(x)) : [],
+    id: resto.id ?? novoId(),
+  };
 }
 
 export function novaEstrutura(): Estrutura {
@@ -111,6 +145,7 @@ export function novaEstrutura(): Estrutura {
     interrogativa: "",
     divisoes: [novaDivisao(), novaDivisao(), novaDivisao()],
     conclusao: "",
+    aplicacao: "",
     apelo: "",
   };
 }
@@ -213,22 +248,36 @@ export function mensagemExemplo(): Mensagem {
         novaDivisao({
           titulo: "Um corpo apresentado",
           referencia: "v.1",
-          desenvolvimento: "Sacrifício vivo: não é morrer por Deus uma vez, é viver para Ele todos os dias.",
+          explicacao: "Paulo usa a linguagem do altar: o crente é um sacrifício vivo, santo e agradável.",
+          ilustracao: "O sacrifício do Antigo Testamento morria no altar; o nosso continua vivo e servindo.",
+          aplicacao: "Não é morrer por Deus uma vez, é viver para Ele todos os dias.",
+          subdivisoes: [
+            novaSubdivisao({ titulo: "Vivo", referencia: "v.1", texto: "Entrega contínua, não de um dia só." }),
+            novaSubdivisao({ titulo: "Santo", referencia: "v.1", texto: "Separado para Deus." }),
+            novaSubdivisao({
+              titulo: "Agradável",
+              referencia: "v.1",
+              texto: "Aceito por Deus.",
+              aplicacao: "Pergunte: o que em minha vida ainda não agrada a Deus?",
+            }),
+          ],
           transicao: "Além do corpo, Paulo fala da mente.",
         }),
         novaDivisao({
           titulo: "Uma mente renovada",
           referencia: "v.2a",
-          desenvolvimento: "Não se conformar é recusar o molde do mundo; renovar é deixar a Palavra moldar o pensamento.",
+          explicacao: "Não se conformar é recusar o molde do mundo; renovar é deixar a Palavra moldar o pensamento.",
+          aplicacao: "O que tem moldado a sua mente: o feed ou a Palavra?",
           transicao: "E quem renova a mente descobre a vontade de Deus.",
         }),
         novaDivisao({
           titulo: "Uma vontade experimentada",
           referencia: "v.2b",
-          desenvolvimento: "A vontade de Deus é boa, agradável e perfeita — e se prova na prática.",
+          explicacao: "A vontade de Deus é boa, agradável e perfeita — e se prova na prática.",
         }),
       ],
       conclusao: "Recapitule: corpo apresentado, mente renovada, vontade experimentada. Deus pede a vida inteira.",
+      aplicacao: "Esta semana, entregue a Deus uma área concreta: seu tempo, suas telas, seus relacionamentos.",
       apelo: "Convide os jovens a virem à frente e apresentarem a vida no altar. Momento de oração e ministração.",
     },
   });
