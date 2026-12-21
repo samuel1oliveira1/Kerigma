@@ -16,9 +16,8 @@ Formato final: **vertical 9:16 (1080x1920)**. Gere sempre em 9:16; nunca recorte
 | Amanhecer | Céu roxo → laranja, a luz dourada escorre sobre a cabeça dele | Cena 5 |
 | Câmera | Plano aéreo de cima, POV com a mão em primeiro plano, silhueta sobre fundo creme, smear/motion blur no impacto | Usamos aéreo, POV da mão e close das mãos |
 
-**O que NÃO trazemos do Reels** (fere as regras do quadro):
-- **Soco no rosto do anjo.** O texto diz que *lutou com ele*, corpo a corpo, agarrando. Nada de socos.
-- **Jacó voando com rastro de luz.** É poder de super-herói. No nosso, ele avança correndo e espirrando água, com os pés no chão.
+**Liberdade artística (decisão do Samuel):** como é arte, a luta pode ter **socos, saltos gigantes, impactos e explosões de água**, como no Reels.
+Continua valendo: **sem sangue nem ferida aberta**, sem inventar fala de Deus, e o **desfecho é o do texto** (o toque no quadril, Jacó agarrado, a bênção ao amanhecer).
 
 ---
 
@@ -39,7 +38,7 @@ reference sheet, seinen anime style: a tall slender humanoid figure made entirel
 
 **Negativo (usar em todas as imagens):**
 ```
-deformed hands, extra fingers, missing fingers, fused fingers, distorted face, asymmetric eyes, extra limbs, blood, gore, wounds, punching, flying, superhero, glowing eyes on Jacob, face on the light figure, wings, halo, text, watermark, logo, 3D render, photorealistic, chibi
+deformed hands, extra fingers, missing fingers, fused fingers, distorted face, asymmetric eyes, extra limbs, blood, gore, open wounds, glowing eyes on Jacob, face on the light figure, wings, halo, text, watermark, logo, 3D render, photorealistic, chibi
 ```
 
 Regra: **toda** imagem do Jacó é gerada com a ficha aprovada como referência de personagem (Midjourney `--cref` / Leonardo *Character Reference* / equivalente).
@@ -78,13 +77,21 @@ Som: respiração pesada, **tambor grave entrando**, vento.
 ### Cena 4 · 0:13–0:21 · A luta na água (o pico)
 **IMAGEM A (agarrão)**
 ```
-vertical 9:16, seinen anime style, dynamic medium shot, JACOB (reference) grappling the faceless golden light figure waist-deep in a churning teal river, his arms locked around its torso, water exploding in spiral splashes, motion smear lines, embers and droplets in the air, teeth clenched with effort, no punching, no blood
+vertical 9:16, seinen anime style, dynamic medium shot, JACOB (reference) grappling the faceless golden light figure waist-deep in a churning teal river, his arms locked around its torso, water exploding in spiral splashes, motion smear lines, embers and droplets in the air, teeth clenched with effort, no blood
 ```
 **IMAGEM B (close das mãos — o centro da cena)**
 ```
 vertical 9:16, seinen anime style, extreme close-up of two weathered old hands (five fingers each, correct anatomy) gripping a forearm made of golden light, knuckles white, veins and wrinkles in fine hatching, water droplets, golden glow spilling between the fingers, dark teal background
 ```
-**MOVIMENTO:** `handheld tracking shot, they wrestle and fall into the water, big splash, camera shakes on impact, then slow cut to the hands tightening their grip`
+**IMAGEM C (salto gigante)**
+```
+vertical 9:16, seinen anime style, JACOB (reference) leaping high above the river toward the golden faceless figure, mantle flaring behind him like a torn cape, water spraying from his feet, golden streak of light, crescent moon, dramatic low angle, motion smear lines
+```
+**IMAGEM D (soco / impacto)**
+```
+vertical 9:16, seinen anime style, impact frame, JACOB (reference) throwing a punch that meets the golden figure's raised forearm block, shockwave ring of golden sparks and water droplets, smear frames, teal background, no blood
+```
+**MOVIMENTO:** `Jacob sprints through the water and leaps, mid-air punch blocked by the light figure, shockwave, both crash into the river, handheld tracking shot, they wrestle and fall into the water, big splash, camera shakes on impact, then slow cut to the hands tightening their grip`
 Som: agarrão, queda na água, respingos, **impactos e respiração subindo até o pico**.
 
 ### Cena 5 · 0:21–0:27 · Amanhecer, o toque, o silêncio
@@ -114,4 +121,4 @@ Na edição: caixa branca arredondada no topo com **VOCÊ SOLTARIA?** e "Gênesi
 - [ ] Mãos com 5 dedos, sem deformação
 - [ ] Manto marrom listrado igual em todas
 - [ ] Figura de luz sem rosto
-- [ ] Nada de soco, sangue ou voo
+- [ ] Sem sangue nem ferida
