@@ -1,7 +1,12 @@
-import { EmBreve } from "@/components/EmBreve";
+import { Suspense } from "react";
+import { Estudo } from "./Estudo";
 
-export const metadata = { title: "Bíblia" };
+export const metadata = { title: "Bíblia · Estudo do texto" };
 
 export default function Pagina() {
-  return <EmBreve titulo="Bíblia" descricao="Em breve: toque numa palavra do texto para ver o original em grego ou hebraico, o número Strong e os links para o BibleHub e o Hebraico Pró." />;
+  return (
+    <Suspense fallback={<div className="carregando">Abrindo a Bíblia…</div>}>
+      <Estudo />
+    </Suspense>
+  );
 }

@@ -3,8 +3,8 @@
  * - Arquivos do Next (/_next/static) e ícones: cache primeiro (têm nome com hash).
  * - Dados do Supabase (outro domínio) nunca passam por aqui.
  */
-const VERSAO = "kerigma-v1";
-const ESSENCIAIS = ["/", "/mensagem", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const VERSAO = "kerigma-v2";
+const ESSENCIAIS = ["/", "/mensagem", "/biblia", "/entrar", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
@@ -56,7 +56,13 @@ self.addEventListener("fetch", (evento) => {
     evento.respondWith(redePrimeiro(pedido, "/offline.html"));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  // Arquivos do Next, ícones e os dados da Bíblia (capítulos e léxico) não mudam: cache primeiro.
+  // Assim, todo capítulo já aberto fica disponível sem internet.
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    (url.pathname.startsWith("/biblia/") && url.pathname.endsWith(".json"))
+  ) {
     evento.respondWith(cachePrimeiro(pedido));
     return;
   }

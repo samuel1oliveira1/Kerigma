@@ -18,6 +18,7 @@ import {
   type Estrutura,
   type Mensagem,
 } from "@/lib/sermao";
+import { formatarReferencia, lerReferencia, textoDosVersiculos } from "@/lib/biblia";
 import { IconeDescer, IconeLixeira, IconeMais, IconeSubir, IconeVoltar } from "@/components/Icones";
 
 type Status = "salvo" | "pendente" | "salvando" | "erro";
@@ -306,6 +307,22 @@ export function Editor() {
   const adicionarDivisao = () =>
     mudar((a) => ({ ...a, estrutura: { ...a.estrutura, divisoes: [...a.estrutura.divisoes, novaDivisao()] } }));
 
+  const [trazendo, setTrazendo] = useState(false);
+  const refTexto = m?.textoBase ? lerReferencia(m.textoBase) : null;
+  async function trazerLeitura() {
+    if (!refTexto || !m) return;
+    if (m.estrutura.leitura.trim() && !window.confirm("Substituir o texto da leitura pelo da Bíblia Livre?")) return;
+    setTrazendo(true);
+    try {
+      const texto = await textoDosVersiculos(refTexto);
+      mudarEstrutura({ leitura: texto });
+    } catch {
+      setErro("Não foi possível buscar o texto. Verifique a conexão.");
+    } finally {
+      setTrazendo(false);
+    }
+  }
+
   async function excluirMensagem() {
     if (!m || !window.confirm(`Excluir a mensagem “${m.titulo || "sem título"}”? Isso não pode ser desfeito.`)) return;
     pendente.current = null;
@@ -393,9 +410,14 @@ export function Editor() {
               aria-label="Texto da leitura"
               valor={e.leitura}
               aoMudar={(v) => mudarEstrutura({ leitura: v })}
-              placeholder="Cole aqui o texto da leitura (opcional)"
+              placeholder="Cole aqui o texto da leitura, ou traga da Bíblia Livre"
               style={{ fontSize: 14, color: "var(--texto-3)" }}
             />
+            {refTexto && (
+              <button className="pilula" style={{ alignSelf: "flex-start" }} onClick={trazerLeitura} disabled={trazendo}>
+                {trazendo ? "Buscando…" : `Trazer ${formatarReferencia(refTexto)} da Bíblia Livre`}
+              </button>
+            )}
           </Parte>
         );
       case "proposicao":
@@ -693,7 +715,9 @@ export function Editor() {
               {s.modo === "local" && status === "salvo" ? " neste aparelho" : ""}
             </div>
           </div>
-          <Link href="/biblia" className="pilula" style={{ background: "var(--ouro-veu)", borderColor: "transparent" }}>
+          <Link
+            href={`/biblia?m=${m.id}${m.textoBase ? `&ref=${encodeURIComponent(m.textoBase)}` : ""}`}
+            className="pilula" style={{ background: "var(--ouro-veu)", borderColor: "transparent" }}>
             Estudar texto
           </Link>
           <button className="botao-icone" aria-label="Excluir mensagem" onClick={excluirMensagem}>

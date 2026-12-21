@@ -3,8 +3,8 @@
 App web (PWA) em português para pregadores e professores de EBD da Assembleia de Deus.
 Tema **Shekinah**: azul meia-noite, dourado, Cinzel nos títulos e Inter no texto.
 
-**Etapa 1 (pronta):** base em Next.js + Supabase como PWA, o tema e as telas
-**1 · Início** e **2 · Editor do sermão**.
+**Prontas:** base em Next.js + Supabase como PWA, o tema e as telas
+**1 · Início**, **2 · Editor do sermão** e **3 · Estudo do texto** (Bíblia com grego/hebraico e Strong).
 
 ## Rodar no computador
 
@@ -41,7 +41,12 @@ Importe o repositório na Vercel, cadastre as duas variáveis do Supabase em
 src/app/page.tsx            Tela 1 · Início (compromisso, Nova mensagem, pastas, lista)
 src/app/mensagem/Editor.tsx Tela 2 · Editor do sermão (/mensagem?id=...)
 src/app/entrar/page.tsx     Entrada: conta por e-mail ou "só neste aparelho"
-src/app/{biblia,ebd,agenda,pregar}  Páginas provisórias das próximas etapas
+src/app/biblia/Estudo.tsx   Tela 3 · Estudo do texto (/biblia?ref=Rm+12:1&m=<mensagem>)
+src/app/{ebd,agenda,pregar} Páginas provisórias das próximas etapas
+src/lib/biblia.ts           Livros, leitura de referências ("Rm 12:1-2"), capítulos e léxico
+src/lib/morfologia.ts       Gramática grega e hebraica traduzida para o português
+public/biblia/              Bíblia Livre + original + Strong + léxico (ver LEIA-ME.md)
+scripts/biblia/gerar.py     Gera public/biblia a partir das fontes abertas
 src/lib/sermao.ts           Modelo do sermão e ordem das partes por abordagem
 src/lib/dados.ts            Leitura/gravação: localStorage ou Supabase
 src/lib/sessao.tsx          Sessão (nuvem / aparelho), nome do usuário
@@ -73,7 +78,29 @@ Entre uma divisão e a próxima há sempre uma **sentença de transição**.
 - Mensagens antigas (com um único campo "Desenvolvimento") são convertidas sozinhas:
   o texto vai para "Explicação".
 
+## Tela 3 · Estudo do texto
+
+- Texto da **Bíblia Livre** (CC BY 3.0), escolhida por ser aberta e próxima da ARC.
+  A ARC e a ACF têm direitos autorais e não podem ser distribuídas no app.
+- Toque numa palavra sublinhada → palavra original (grego ou hebraico), número **Strong**,
+  transliteração, forma de dicionário, **gramática em português**, como a palavra é
+  traduzida na Bíblia Livre, sentido e definição do léxico (inglês).
+- Links: **Léxico e Interlinear do BibleHub**; nas palavras hebraicas, **Hebraico Pró**.
+- Aberto pelo editor ("Estudar texto"), o botão **Adicionar ao sermão** grava a palavra
+  estudada na introdução, numa divisão, subdivisão ou na conclusão.
+- No editor, **Trazer … da Bíblia Livre** preenche a leitura do texto bíblico.
+- Cada capítulo aberto fica guardado para uso sem internet.
+
+### Regerar os dados
+
+```bash
+git clone --depth 1 https://github.com/Projeto-Euaggelion/biblia.publica
+git clone --depth 1 https://github.com/STEPBible/STEPBible-Data
+python3 -m venv venv && venv/bin/pip install eflomal
+venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/json --step STEPBible-Data
+```
+
 ## Próximas etapas
 
-3 · Estudo do texto · 4 · Modo pregação · 5 e 6 · EBD (importar e preparar aula) ·
+4 · Modo pregação · 5 e 6 · EBD (importar e preparar aula) ·
 7 · Indicações · 8 · Painel do desenvolvedor.
