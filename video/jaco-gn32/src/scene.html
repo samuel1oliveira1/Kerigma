@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#000;width:1080px;height:1920px;overflow:hidden}
+  svg{display:block}
+  .big{font-family:'Inter Display';font-weight:900;letter-spacing:-1px;paint-order:stroke;stroke:#0b0718;stroke-linejoin:round}
+  .cap{font-family:'Inter Display';font-weight:800;paint-order:stroke;stroke:#0b0718;stroke-linejoin:round}
+  .ref{font-family:'Inter Display';font-weight:600;letter-spacing:4px}
+</style></head>
+<body>
+<div id="stage"></div>
+<script>
+/* =========================================================
+   BÍBLIA INTERATIVA EM ANIME — motor de cenas (SVG)
+   Mesmo personagem em todas as cenas: a cabeça, as mãos e as
+   cores do Jacó são UM ÚNICO desenho (<symbol>) reutilizado,
+   então rosto, barba e manto não mudam de uma cena para outra.
+   ========================================================= */
+const W=1080,H=1920;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const lerp=(a,b,k)=>a+(b-a)*k;
+
+/* paleta por luz */
+const LIGHT={
+  night:{rim:'#bcd2ff',skin:'#b88a6e',skinS:'#5b4467',hair:'#1c1416',beard:'#2a1d1b',
+         robe:'#5e3f2c',robeS:'#2c2142',mantle:'#4a301f',mantleS:'#221a35',belt:'#2e2420'},
+  dawn: {rim:'#ffc27a',skin:'#d69b74',skinS:'#7a4a5e',hair:'#22161a',beard:'#2f1f1d',
+         robe:'#6e4630',robeS:'#4a2a48',mantle:'#573522',mantleS:'#3a2140',belt:'#33241f'}
+};
+function vars(l){const p=LIGHT[l];return Object.entries(p).map(([k,v])=>`--${k}:${v}`).join(';')}
+
+/* -------------------- DEFINIÇÕES -------------------- */
+const DEFS=`
+<defs>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="bigglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="55"/></filter>
+  <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="blur3"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <filter id="mist" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="38"/></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .05 0"/></filter>
+
+  <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#070514"/><stop offset=".45" stop-color="#1a1240"/><stop offset=".62" stop-color="#3a2a6e"/><stop offset=".66" stop-color="#4b3a86"/>
+  </linearGradient>
+  <linearGradient id="waterNight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2c2560"/><stop offset=".4" stop-color="#151236"/><stop offset="1" stop-color="#06050f"/>
+  </linearGradient>
+  <linearGradient id="skyDawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1d1440"/><stop offset=".25" stop-color="#4b2a6a"/><stop offset=".45" stop-color="#b04f5c"/><stop offset=".58" stop-color="#f08a4a"/><stop offset=".64" stop-color="#ffc27a"/>
+  </linearGradient>
+  <linearGradient id="waterDawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d87a52"/><stop offset=".25" stop-color="#7a3f5a"/><stop offset=".7" stop-color="#2a1838"/><stop offset="1" stop-color="#0d0814"/>
+  </linearGradient>
+  <radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fbfbff"/><stop offset=".7" stop-color="#dfe6ff"/><stop offset="1" stop-color="#b9c6ff"/></radialGradient>
+  <radialGradient id="moonHalo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9d4ff" stop-opacity=".55"/><stop offset="1" stop-color="#6a5cc0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6dc"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="holy" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#ffe7a0"/><stop offset=".7" stop-color="#f2b640" stop-opacity=".75"/><stop offset="1" stop-color="#d48a1a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="holyBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf0"/><stop offset=".5" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f0b84a" stop-opacity=".2"/></linearGradient>
+  <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a0" stop-opacity="0"/><stop offset=".35" stop-color="#ffe6a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd070" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="vign" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".18" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+
+  <!-- ===== CABEÇA DO JACÓ (perfil para a direita) — desenho único ===== -->
+  <symbol id="jHead" overflow="visible">
+    <path fill="var(--hair)" d="M-6,-68 C-56,-72 -86,-38 -84,4 C-82,44 -74,78 -56,112 L-22,104 C-32,76 -30,44 -22,22 Z"/>
+    <path fill="var(--skinS)" d="M-20,36 L22,44 L26,104 L-28,108 Z"/>
+    <path fill="var(--skin)" d="M-26,-40 C-20,-64 12,-72 34,-60 C48,-52 52,-36 52,-24 L55,-10 L68,10 C70,15 66,17 59,17 L55,24 C57,30 55,36 49,40 C30,58 0,58 -20,44 C-30,20 -32,-20 -26,-40 Z"/>
+    <path fill="var(--skinS)" d="M-26,-40 C-18,-28 -4,-8 -2,20 C-2,34 -8,44 -20,44 C-30,20 -32,-20 -26,-40 Z"/>
+    <path fill="var(--skinS)" opacity=".55" d="M30,-6 C40,-4 50,0 55,8 L59,17 C52,17 46,14 40,12 Z"/>
+    <ellipse cx="-4" cy="4" rx="9" ry="14" fill="var(--skinS)"/>
+    <path fill="var(--hair)" d="M-32,-28 C-36,-68 0,-86 32,-72 C52,-63 58,-46 52,-34 C42,-48 22,-50 6,-44 C-2,-30 -8,-16 -12,-6 C-20,-12 -28,-20 -32,-28 Z"/>
+    <path d="M28,-28 C36,-31 44,-30 50,-26" stroke="var(--hair)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M33,-15 C38,-19 45,-18 49,-14" stroke="#0e090c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M40,-14 C41,-10 45,-10 46,-13 Z" fill="#0e090c"/>
+    <circle cx="44" cy="-14.5" r="1.4" fill="#fff" opacity=".8"/>
+    <path fill="var(--beard)" d="M-12,8 C-8,30 4,44 20,44 C32,44 42,38 52,30 C58,42 58,60 48,74 C36,92 12,96 -4,84 C-22,68 -24,34 -12,8 Z"/>
+    <path fill="var(--beard)" d="M40,21 C48,17 58,19 61,23 C55,27 47,29 38,29 Z"/>
+    <path d="M-6,-68 C-56,-72 -86,-38 -84,4 C-82,44 -74,78 -56,112" stroke="var(--rim)" stroke-width="4" fill="none"/>
+    <path d="M32,-72 C52,-63 58,-46 52,-34" stroke="var(--rim)" stroke-width="2.5" fill="none" opacity=".7"/>
+  </symbol>
+
+  <!-- ===== PUNHO DO JACÓ (dorso da mão, dedos fechados) — desenho único ===== -->
+  <symbol id="jFist" overflow="visible">
+    <path fill="var(--skin)" d="M-30,-22 C-20,-34 20,-36 34,-24 C42,-14 42,14 32,24 C18,34 -18,34 -30,22 C-38,10 -38,-12 -30,-22 Z"/>
+    <path fill="var(--skinS)" d="M-30,22 C-18,34 18,34 32,24 C34,18 34,12 33,8 C18,18 -16,18 -34,8 C-34,14 -33,18 -30,22 Z"/>
+    <path d="M-16,-30 L-16,18 M2,-32 L2,20 M18,-30 L18,18" stroke="var(--skinS)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M-30,-22 C-20,-34 20,-36 34,-24" stroke="var(--rim)" stroke-width="3" fill="none"/>
+  </symbol>
+
+  <!-- ===== FIGURA DE LUZ (sem rosto) ===== -->
+  <symbol id="holyFigure" overflow="visible">
+    <ellipse cx="0" cy="-520" rx="330" ry="620" fill="url(#holy)" filter="url(#bigglow)" opacity=".9"/>
+    <g filter="url(#glow)">
+      <path fill="url(#holyBody)" d="M-70,-1010 C-40,-1060 40,-1060 70,-1010 C88,-975 84,-935 66,-905 C120,-890 170,-860 190,-800 C215,-650 230,-360 260,0 L-260,0 C-230,-360 -215,-650 -190,-800 C-170,-860 -120,-890 -66,-905 C-84,-935 -88,-975 -70,-1010 Z" opacity=".95"/>
+      <ellipse cx="0" cy="-965" rx="58" ry="66" fill="#fffef6"/>
+      <path d="M-120,-860 C-60,-600 -60,-300 -120,0 M110,-860 C60,-600 70,-300 120,0 M0,-880 C-10,-600 10,-300 0,0" stroke="#fff6d0" stroke-width="3" opacity=".5" fill="none"/>
+    </g>
+  </symbol>
+</defs>`;
+
+/* -------------------- AMBIENTES -------------------- */
+function stars(seed,n,yMax,op=1){
+  let s='';let r=seed;
+  const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+  for(let i=0;i<n;i++){const x=rnd()*W,y=rnd()*yMax,rr=rnd()*1.8+.4;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" fill="#e6e9ff" opacity="${(rnd()*.7+.2)*op}"/>`}
+  return s;
+}
+function nightRiver(t){
+  const hz=1180;
+  return `
+  <rect width="${W}" height="${H}" fill="url(#skyNight)"/>
+  ${stars(7,170,hz-200)}
+  <circle cx="760" cy="560" r="300" fill="url(#moonHalo)"/>
+  <circle cx="760" cy="560" r="92" fill="url(#moon)"/>
+  <circle cx="735" cy="540" r="14" fill="#cfd8ff" opacity=".5"/><circle cx="790" cy="585" r="9" fill="#cfd8ff" opacity=".45"/>
+  <!-- montes distantes -->
+  <path d="M0,${hz-90} C140,${hz-170} 260,${hz-120} 380,${hz-150} C520,${hz-200} 640,${hz-110} 780,${hz-140} C900,${hz-170} 1000,${hz-120} 1080,${hz-130} L1080,${hz} L0,${hz} Z" fill="#241c4e"/>
+  <path d="M0,${hz-40} C200,${hz-80} 360,${hz-30} 560,${hz-60} C760,${hz-90} 900,${hz-30} 1080,${hz-50} L1080,${hz} L0,${hz} Z" fill="#17123a"/>
+  <!-- rio -->
+  <rect y="${hz}" width="${W}" height="${H-hz}" fill="url(#waterNight)"/>
+  ${moonPath(760,hz,t)}
+  <!-- névoa -->
+  <ellipse cx="${300+Math.sin(t*.3)*40}" cy="${hz+10}" rx="520" ry="70" fill="#8f8fd8" opacity=".35" filter="url(#mist)"/>
+  <ellipse cx="${850-Math.sin(t*.25)*50}" cy="${hz+60}" rx="480" ry="60" fill="#a6a6e8" opacity=".28" filter="url(#mist)"/>`;
+}
+function moonPath(x,hz,t){
+  let s='';
+  for(let i=0;i<14;i++){
+    const y=hz+18+i*i*5.2, w=60+i*16, off=Math.sin(t*2+i*1.7)*10;
+    s+=`<rect x="${x-w/2+off}" y="${y}" width="${w}" height="${3+i*.6}" rx="3" fill="#dfe6ff" opacity="${.75-i*.045}"/>`;
+  }
+  return `<g filter="url(#blur3)">${s}</g>`;
+}
+function dawnRiver(t){
+  const hz=1160;
+  return `
+  <rect width="${W}" height="${H}" fill="url(#skyDawn)"/>
+  ${stars(11,40,500,.4)}
+  <circle cx="300" cy="${hz-10}" r="360" fill="url(#sun)" opacity=".9"/>
+  <circle cx="300" cy="${hz-6}" r="70" fill="#fff4d6"/>
+  <path d="M0,${hz-70} C160,${hz-140} 300,${hz-90} 440,${hz-120} C600,${hz-160} 760,${hz-90} 900,${hz-120} C980,${hz-135} 1040,${hz-110} 1080,${hz-115} L1080,${hz} L0,${hz} Z" fill="#6a3352" opacity=".9"/>
+  <path d="M0,${hz-30} C220,${hz-60} 380,${hz-20} 600,${hz-45} C800,${hz-70} 940,${hz-25} 1080,${hz-35} L1080,${hz} L0,${hz} Z" fill="#43213f"/>
+  <rect y="${hz}" width="${W}" height="${H-hz}" fill="url(#waterDawn)"/>
+  <g filter="url(#blur3)">${[...Array(12)].map((_,i)=>{const y=hz+14+i*i*6,w=80+i*22;return `<rect x="${300-w/2+Math.sin(t*2+i)*8}" y="${y}" width="${w}" height="${3+i*.7}" rx="3" fill="#ffe0a8" opacity="${.8-i*.06}"/>`}).join('')}</g>
+  <ellipse cx="540" cy="${hz+20}" rx="700" ry="70" fill="#ffc8a0" opacity=".3" filter="url(#mist)"/>`;
+}
+
+/* -------------------- JACÓ — POSES -------------------- */
+/* Pose 1: em pé, sozinho, perfil para a direita, respirando */
+function jacoStand(t){
+  const br=Math.sin(t*2.6)*4; // respiração pesada (peito sobe/desce)
+  return `
+  <g>
+    <!-- túnica -->
+    <path fill="var(--robe)" d="M-92,-690 C-118,-560 -128,-300 -152,-10 L128,-10 C110,-300 98,-560 84,-${690+br} C40,-${714+br} -50,-716 -92,-690 Z"/>
+    <path fill="var(--robeS)" d="M-92,-690 C-118,-560 -128,-300 -152,-10 L-40,-10 C-48,-300 -56,-520 -52,-700 Z"/>
+    <!-- vincos molhados -->
+    <path d="M10,-560 C0,-400 -6,-220 -20,-20 M60,-520 C64,-380 70,-200 84,-20 M-70,-480 C-84,-320 -96,-180 -110,-20" stroke="var(--robeS)" stroke-width="5" fill="none" opacity=".7"/>
+    <!-- cinto -->
+    <path fill="var(--belt)" d="M-112,-430 C-40,-418 40,-418 104,-432 L106,-400 C40,-388 -40,-388 -114,-398 Z"/>
+    <!-- manto marrom sobre o ombro -->
+    <path fill="var(--mantle)" d="M-104,-688 C-60,-${724+br} 40,-${724+br} 84,-${684+br} L70,-600 C20,-540 -50,-440 -120,-300 C-134,-450 -126,-600 -104,-688 Z"/>
+    <path fill="var(--mantleS)" d="M-104,-688 C-90,-640 -96,-520 -120,-300 C-134,-450 -126,-600 -104,-688 Z"/>
+    <!-- braço da frente pendendo, cansado -->
+    <path fill="var(--robe)" d="M46,-${666+br} C86,-600 104,-500 100,-380 L66,-372 C64,-470 50,-560 24,-640 Z"/>
+    <path fill="var(--robeS)" d="M66,-372 C64,-470 50,-560 24,-640 L40,-650 C58,-560 74,-470 80,-374 Z" opacity=".6"/>
+    <use href="#jFist" transform="translate(86,-346) rotate(80) scale(.9)"/>
+    <!-- pés na lama -->
+    <path fill="#140f1c" d="M-130,-14 C-110,-30 -60,-30 -40,-12 L-40,4 L-134,4 Z M30,-14 C60,-30 120,-26 150,-8 L150,4 L30,4 Z"/>
+    <!-- contorno de luz da lua -->
+    <path d="M-92,-690 C-118,-560 -128,-300 -152,-10" stroke="var(--rim)" stroke-width="5" fill="none"/>
+    <path d="M-104,-688 C-60,-${724+br} 40,-${724+br} 84,-${684+br}" stroke="var(--rim)" stroke-width="3" fill="none" opacity=".8"/>
+    <!-- gotas pingando do manto -->
+    ${[0,1,2].map(i=>{const k=((t*.9+i*.37)%1);return `<ellipse cx="${-130+i*14}" cy="${-300+k*290}" rx="2.5" ry="6" fill="#cfd8ff" opacity="${.8*(1-k)}"/>`}).join('')}
+    <!-- cabeça -->
+    <use href="#jHead" transform="translate(4,-${806+br*.6}) rotate(6)"/>
+    <!-- vapor da respiração -->
+    <ellipse cx="${100+((t*1.3)%1)*60}" cy="-${800+((t*1.3)%1)*20}" rx="${18+((t*1.3)%1)*30}" ry="${10+((t*1.3)%1)*14}" fill="#dfe6ff" opacity="${.35*(1-((t*1.3)%1))}" filter="url(#blur6)"/>
+  </g>`;
+}
+
+/* Pose 2: luta corpo a corpo — Jacó inclinado para frente, braços travados na figura */
+function jacoGrapple(t){
+  const sh=Math.sin(t*14)*3; // tremor do esforço
+  return `
+  <g transform="translate(${sh},0)">
+    <!-- perna de trás (na água) -->
+    <path fill="var(--robeS)" d="M-210,-40 C-180,-200 -120,-330 -60,-420 L-10,-380 C-60,-290 -110,-170 -130,-40 Z"/>
+    <!-- tronco inclinado -->
+    <path fill="var(--robe)" d="M-120,-440 C-90,-560 -10,-650 90,-690 C140,-700 180,-670 190,-630 C170,-540 120,-450 60,-380 C10,-330 -70,-330 -120,-440 Z"/>
+    <path fill="var(--robeS)" d="M-120,-440 C-70,-330 10,-330 60,-380 C30,-400 -40,-400 -100,-470 Z"/>
+    <path fill="var(--belt)" d="M-104,-470 C-50,-410 20,-400 70,-420 L60,-390 C10,-370 -60,-380 -116,-440 Z"/>
+    <!-- manto molhado colado nas costas -->
+    <path fill="var(--mantle)" d="M-110,-470 C-80,-580 0,-660 90,-690 C120,-696 150,-690 166,-676 C80,-640 0,-560 -40,-440 C-60,-400 -96,-410 -110,-470 Z"/>
+    <path d="M-120,-440 C-90,-560 -10,-650 90,-690" stroke="var(--rim)" stroke-width="5" fill="none"/>
+    <!-- braço de trás passando pela cintura da figura -->
+    <path fill="var(--robeS)" d="M120,-640 C170,-600 220,-560 260,-520 L246,-490 C200,-520 150,-560 104,-600 Z"/>
+    <!-- braço da frente: ombro → cotovelo → antebraço travado -->
+    <path fill="var(--robe)" d="M110,-660 C150,-620 170,-560 176,-500 L140,-490 C134,-540 116,-590 84,-626 Z"/>
+    <path fill="var(--skin)" d="M150,-512 C200,-530 250,-560 290,-590 L306,-560 C262,-526 212,-494 160,-478 Z"/>
+    <path fill="var(--skinS)" d="M160,-478 C212,-494 262,-526 306,-560 L300,-570 C256,-540 206,-512 156,-494 Z"/>
+    <path d="M150,-512 C200,-530 250,-560 290,-590" stroke="var(--rim)" stroke-width="2.5" fill="none" opacity=".8"/>
+    <!-- mãos travadas na figura: não soltam -->
+    <use href="#jFist" transform="translate(314,-582) rotate(-38) scale(.95)"/>
+    <use href="#jFist" transform="translate(262,-506) rotate(-20) scale(.85)"/>
+    <!-- cabeça abaixada no esforço, contra o peito da figura -->
+    <use href="#jHead" transform="translate(196,-752) rotate(24) scale(.98)"/>
+    <!-- respiração -->
+    <ellipse cx="${270+((t*2)%1)*40}" cy="${-700-((t*2)%1)*30}" rx="${14+((t*2)%1)*22}" ry="${8+((t*2)%1)*10}" fill="#e6ebff" opacity="${.4*(1-((t*2)%1))}" filter="url(#blur6)"/>
+  </g>`;
+}
+
+/* Pose 3: de joelhos, ainda agarrado, rosto erguido para a luz */
+function jacoKneel(t){
+  return `
+  <g>
+    <!-- coxa e perna dobradas (joelho na água) -->
+    <path fill="var(--robeS)" d="M-150,-30 C-170,-120 -140,-220 -60,-260 L60,-250 C80,-180 90,-90 80,-30 Z"/>
+    <path fill="var(--robe)" d="M-60,-262 C-10,-300 60,-300 110,-270 C140,-200 150,-100 150,-30 L60,-30 C70,-110 60,-190 30,-230 Z"/>
+    <!-- tronco ereto -->
+    <path fill="var(--robe)" d="M-96,-250 C-110,-380 -100,-520 -60,-620 C-10,-650 60,-650 92,-616 C120,-520 120,-380 100,-250 C40,-230 -40,-230 -96,-250 Z"/>
+    <path fill="var(--robeS)" d="M-96,-250 C-110,-380 -100,-520 -60,-620 L-20,-630 C-44,-520 -50,-380 -30,-240 Z"/>
+    <path fill="var(--belt)" d="M-104,-380 C-40,-366 40,-366 110,-382 L112,-352 C40,-338 -40,-338 -106,-350 Z"/>
+    <path fill="var(--mantle)" d="M-70,-618 C-20,-650 60,-650 96,-612 L80,-560 C30,-520 -30,-440 -100,-330 C-116,-450 -100,-560 -70,-618 Z"/>
+    <path d="M-96,-250 C-110,-380 -100,-520 -60,-620" stroke="var(--rim)" stroke-width="5" fill="none"/>
+    <!-- braços estendidos segurando o braço da figura -->
+    <path fill="var(--robe)" d="M60,-600 C120,-600 190,-610 250,-640 L262,-604 C200,-576 130,-560 64,-556 Z"/>
+    <path fill="var(--robeS)" d="M20,-560 C90,-540 170,-560 240,-590 L250,-560 C180,-526 100,-510 26,-520 Z"/>
+    <use href="#jFist" transform="translate(276,-626) rotate(-25) scale(.95)"/>
+    <use href="#jFist" transform="translate(262,-566) rotate(-15) scale(.9)"/>
+    <!-- cabeça erguida -->
+    <use href="#jHead" transform="translate(30,-712) rotate(-14)"/>
+  </g>`;
+}
+
+/* -------------------- TEXTO / INTERFACE -------------------- */
+function bigText(lines,y,size=118,fill='#fff'){
+  return lines.map((l,i)=>`<text class="big" x="540" y="${y+i*size*1.02}" font-size="${size}" text-anchor="middle" fill="${fill}" stroke-width="${size*.14}">${l}</text>`).join('');
+}
+function caption(words,active,y=1344){ // legenda palavra por palavra (68%–72% da altura)
+  const txt=words.map((w,i)=>`<tspan fill="${i===active?'#ffd86b':'#fff'}" opacity="${i<=active?1:0}">${w} </tspan>`).join('');
+  return `<text class="cap" x="540" y="${y}" font-size="62" text-anchor="middle" stroke-width="10">${txt}</text>`;
+}
+function guides(){ // só para conferência: zonas do Instagram
+  return `<g opacity=".9" font-family="Inter Display" font-size="22" fill="#0f0">
+   <rect x="0" y="0" width="1080" height="220" fill="#f00" opacity=".18"/><text x="20" y="40">INTERFACE DO TOPO (0–220)</text>
+   <rect x="0" y="1306" width="1080" height="77" fill="none" stroke="#0f0" stroke-width="3" stroke-dasharray="12 8"/><text x="20" y="1300">LEGENDA 68%–72%</text>
+   <rect x="0" y="1500" width="1080" height="420" fill="#f00" opacity=".18"/><text x="20" y="1540">ÁREA COBERTA PELO INSTAGRAM</text>
+   <rect x="940" y="900" width="140" height="600" fill="#f00" opacity=".12"/></g>`;
+}
+
+/* -------------------- CENAS -------------------- */
+const SCENES={
+  /* Cena 3 — Jacó sozinho na margem (câmera baixa, push-in) */
+  sozinho(t,o){
+    const k=ease(t/5), z=lerp(1,1.08,k);
+    return `
+    <g transform="translate(540,960) scale(${z}) translate(-540,-960)">
+      ${nightRiver(t)}
+      <g style="${vars('night')}" transform="translate(400,1330) scale(1.12)">${jacoStand(t)}</g>
+      <!-- primeira luz dourada surgindo ao longe -->
+      <ellipse cx="860" cy="1060" rx="${40+k*40}" ry="${120+k*90}" fill="#ffe3a0" opacity="${.15+k*.35}" filter="url(#bigglow)"/>
+      <path d="M0,1440 C200,1400 420,1420 620,1440 C800,1460 980,1430 1080,1440 L1080,1920 L0,1920 Z" fill="#0c0a1a"/>
+      <path d="M0,1440 C200,1400 420,1420 620,1440" stroke="#5a5aa0" stroke-width="2" fill="none" opacity=".6"/>
+    </g>
+    <rect width="${W}" height="${H}" fill="url(#vign)"/>
+    ${bigText(['FICOU','SOZINHO'],330,124)}
+    <text class="ref" x="540" y="${330+124*1.02+64}" font-size="34" text-anchor="middle" fill="#cdd6ff">GÊNESIS 32:24</text>
+    ${caption(['Jacó,','porém,','ficou','só...'],o.cap??3)}`;
+  },
+
+  /* Cena 4 — A luta na água */
+  luta(t,o){
+    const k=ease(t/4);
+    const splash=[...Array(46)].map((_,i)=>{
+      const a=-Math.PI*(.12+.76*((i*37)%46)/46), sp=120+((i*53)%9)*38, ph=((t*1.6+i*.13)%1);
+      const x=540+Math.cos(a)*sp*ph*1.6+((i%5)-2)*40, y=1300+Math.sin(a)*sp*ph*2.2+ph*ph*260;
+      return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${3+(i%4)*2}" ry="${6+(i%3)*4}" fill="#dce4ff" opacity="${(.9*(1-ph)).toFixed(2)}" transform="rotate(${(a*57).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    }).join('');
+    return `
+    <g transform="translate(540,1100) scale(${lerp(1.04,1.12,k)}) rotate(${-3+Math.sin(t*3)*.6}) translate(-540,-1100)">
+      ${nightRiver(t)}
+      <!-- figura de luz: alta, sem rosto -->
+      <g transform="translate(700,1360) scale(.92) rotate(6)"><use href="#holyFigure"/></g>
+      <!-- Jacó agarrado -->
+      <g style="${vars('night')}" transform="translate(360,1360) scale(1.12)">${jacoGrapple(t)}</g>
+      <!-- água na altura dos joelhos -->
+      <path d="M-40,1300 C120,1280 260,1320 420,1300 C580,1280 760,1320 1120,1290 L1120,1980 L-40,1980 Z" fill="#100d2a" opacity=".92"/>
+      <path d="M-40,1300 C120,1280 260,1320 420,1300 C580,1280 760,1320 1120,1290" stroke="#c9d2ff" stroke-width="4" fill="none" opacity=".75"/>
+      <ellipse cx="560" cy="1300" rx="360" ry="26" fill="none" stroke="#dfe6ff" stroke-width="3" opacity=".5"/>
+      <!-- reflexo dourado na água -->
+      <ellipse cx="700" cy="1360" rx="240" ry="40" fill="#ffd27a" opacity=".35" filter="url(#mist)"/>
+      ${splash}
+      <!-- linhas de velocidade -->
+      ${[...Array(10)].map((_,i)=>`<path d="M${80+i*96},${200+((i*71)%300)} l${-40},${700}" stroke="#ffffff" stroke-width="2" opacity=".07"/>`).join('')}
+    </g>
+    <rect width="${W}" height="${H}" fill="url(#vign)"/>
+    ${bigText(['LUTOU','ATÉ O','AMANHECER'],300,112)}
+    ${caption(['e','lutou','com','ele','um','homem'],o.cap??5)}`;
+  },
+
+  /* Cena 5/6 — Amanhecer, de joelhos, luz na cabeça; congelado com A/B */
+  freeze(t,o){
+    const art=`
+    <g transform="translate(540,1000) scale(1.06) translate(-540,-1000)">
+      ${dawnRiver(t)}
+      <g transform="translate(760,1330) scale(.95) rotate(-4)"><use href="#holyFigure"/></g>
+      <!-- feixe de luz dourada sobre a cabeça dele -->
+      <path d="M380,0 L640,0 L560,1060 L420,1060 Z" fill="url(#shaft)" filter="url(#blur6)" opacity=".9"/>
+      <ellipse cx="455" cy="620" rx="110" ry="90" fill="#ffe7a0" opacity=".55" filter="url(#bigglow)"/>
+      <g style="${vars('dawn')}" transform="translate(440,1320) scale(1.12)">${jacoKneel(t)}</g>
+      <path d="M-40,1300 C200,1288 420,1312 640,1298 C820,1288 960,1306 1120,1296 L1120,1980 L-40,1980 Z" fill="#26142e" opacity=".9"/>
+      <path d="M-40,1300 C200,1288 420,1312 640,1298 C820,1288 960,1306 1120,1296" stroke="#ffc890" stroke-width="4" fill="none" opacity=".7"/>
+      <ellipse cx="480" cy="1306" rx="260" ry="20" fill="none" stroke="#ffd8a8" stroke-width="3" opacity=".55"/>
+    </g>
+    <rect width="${W}" height="${H}" fill="url(#vign)"/>`;
+    if(o.cover) return art+coverBox();
+    if(!o.frozen) return art;
+    return art+`
+    <rect width="${W}" height="${H}" fill="#1a0f30" opacity=".28"/>
+    <!-- moldura de congelado -->
+    <rect x="22" y="22" width="1036" height="1876" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>
+    <g transform="translate(540,300)">
+      <rect x="-460" y="-92" width="920" height="168" rx="34" fill="#ffffff"/>
+      <text class="big" x="0" y="24" font-size="96" text-anchor="middle" fill="#1b1030" stroke-width="0">E VOCÊ?</text>
+    </g>
+    ${abBox(-1,'A','SOLTA',470,'#ffffff','#1b1030')}
+    ${abBox(1,'B','SEGURA',470,'#ffd86b','#1b1030')}
+    <text class="cap" x="540" y="1356" font-size="70" text-anchor="middle" fill="#fff" stroke-width="12">COMENTA <tspan fill="#ffd86b">A</tspan> OU <tspan fill="#ffd86b">B</tspan></text>`;
+  }
+};
+function abBox(side,letter,word,y,bg,fg){
+  const cx=540+side*232;
+  return `<g transform="translate(${cx},${y})">
+    <rect x="-212" y="0" width="424" height="190" rx="30" fill="${bg}" opacity=".96"/>
+    <circle cx="-138" cy="95" r="54" fill="${fg}"/>
+    <text class="big" x="-138" y="128" font-size="92" text-anchor="middle" fill="${bg}" stroke-width="0">${letter}</text>
+    <text class="big" x="58" y="124" font-size="${word.length>5?74:84}" text-anchor="middle" fill="${fg}" stroke-width="0">${word}</text>
+  </g>`;
+}
+function coverBox(){
+  return `<g transform="translate(540,330)">
+    <rect x="-470" y="-110" width="940" height="230" rx="44" fill="#fff"/>
+    <text class="big" x="0" y="30" font-size="104" text-anchor="middle" fill="#1b1030" stroke-width="0">VOCÊ SOLTARIA?</text>
+    <text class="ref" x="0" y="92" font-size="34" text-anchor="middle" fill="#6a4fa0">GÊNESIS 32</text>
+  </g>`;
+}
+
+window.render=(scene,t,o={})=>{
+  document.getElementById('stage').innerHTML=
+   `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}${SCENES[scene](t,o)}
+    <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".6"/>${o.guides?guides():''}</svg>`;
+};
+</script>
+</body></html>
