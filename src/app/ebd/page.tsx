@@ -84,8 +84,8 @@ export default function PaginaEbd() {
           <div className="cartao" style={{ borderStyle: "dashed", display: "flex", flexDirection: "column", gap: 8 }}>
             <span style={{ fontWeight: 600 }}>Nenhuma lição ainda</span>
             <span className="secundario" style={{ fontSize: 13, lineHeight: 1.5 }}>
-              Traga a lição da revista (PDF, texto copiado ou link do site Estudantes da Bíblia). O Kerigma separa Texto
-              Áureo, leitura, hinos, tópicos, objetivos e perguntas para você preparar a aula.
+              Traga a sua lição (PDF ou texto copiado). O Kerigma separa Texto Áureo, leitura, hinos, tópicos,
+              objetivos e perguntas para você preparar a aula. Para testar, use a “Lição de modelo”.
             </span>
           </div>
         )}
@@ -107,19 +107,6 @@ export default function PaginaEbd() {
         ))}
       </section>
 
-      <a
-        href="https://www.estudantesdabiblia.com.br/cpad_sumario_geral.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="cartao-suave linha"
-        style={{ gap: 12, fontSize: 13 }}
-      >
-        <span style={{ flex: 1 }}>
-          <strong style={{ display: "block", fontSize: 14 }}>Lições online · Estudantes da Bíblia</strong>
-          <span className="secundario">Lições da EBD por trimestre. Copie o link da lição e cole em “Nova lição”.</span>
-        </span>
-        <span aria-hidden="true">↗</span>
-      </a>
     </main>
   );
 }

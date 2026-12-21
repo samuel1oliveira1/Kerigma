@@ -119,9 +119,10 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 ## Telas 5 e 6 · EBD
 
 - **`/ebd`** — minhas aulas, com a *próxima aula* em destaque.
-- **`/ebd/importar`** — traz a lição por **PDF** (texto lido no aparelho com PDF.js),
-  **texto colado** ou **link** do site Estudantes da Bíblia (buscado pelo servidor em `/api/licao`,
-  que só aceita esse site). O reconhecimento (`src/lib/licao.ts`) separa número, data, título,
+- **`/ebd/importar`** — o professor traz a **sua** lição por **PDF** (texto lido no próprio aparelho
+  com PDF.js) ou **texto colado**. O app não busca nem distribui lições: o conteúdo das revistas
+  tem direitos autorais da editora. Para testar há uma **lição de modelo** escrita para o Kerigma
+  (versículos da Bíblia Livre). O reconhecimento (`src/lib/licao.ts`) separa número, data, título,
   Texto Áureo, verdade prática, leituras, hinos, objetivos, palavra-chave, introdução,
   tópicos I–III com subtópicos e sinopse, conclusão e “Revisando o conteúdo”.
   Se algo não for reconhecido, dá para corrigir à mão (“Corrigir dados”).

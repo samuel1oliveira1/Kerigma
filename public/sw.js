@@ -51,8 +51,6 @@ self.addEventListener("fetch", (evento) => {
   if (pedido.method !== "GET") return;
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;
-  // Buscas de lições no servidor nunca vão para o cache.
-  if (url.pathname.startsWith("/api/")) return;
 
   if (pedido.mode === "navigate") {
     evento.respondWith(redePrimeiro(pedido, "/offline.html"));

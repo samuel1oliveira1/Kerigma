@@ -202,11 +202,7 @@ function AbaLicao({
     <>
       <div className="linha entre">
         <span className="secundario" style={{ fontSize: 12 }}>
-          {l.origem.tipo === "link" && l.origem.url ? (
-            <a href={l.origem.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
-              Lição no site ↗
-            </a>
-          ) : l.origem.arquivo ? (
+          {l.origem.arquivo ? (
             `PDF: ${l.origem.arquivo}`
           ) : (
             ""

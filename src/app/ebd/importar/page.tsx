@@ -17,12 +17,11 @@ import {
 import { guardarPdf } from "@/lib/arquivos";
 import { IconeVoltar } from "@/components/Icones";
 
-type Origem = "pdf" | "texto" | "link";
+type Origem = "pdf" | "texto";
 
 const OPCOES: { id: Origem; sigla: string; nome: string; ajuda: string }[] = [
   { id: "pdf", sigla: "PDF", nome: "Enviar PDF", ajuda: "Envie o PDF da revista. O Kerigma separa os tópicos e você ainda pode marcar o próprio PDF." },
-  { id: "texto", sigla: "Aa", nome: "Colar texto", ajuda: "Cole o texto da lição. O Kerigma reconhece Texto Áureo, leitura, hinos, objetivos, tópicos I, II, III e as perguntas." },
-  { id: "link", sigla: "www", nome: "Abrir link", ajuda: "Cole o link da lição no site Estudantes da Bíblia. O Kerigma busca a página e organiza o conteúdo." },
+  { id: "texto", sigla: "Aa", nome: "Colar texto", ajuda: "Cole o texto da sua lição. O Kerigma reconhece Texto Áureo, leitura, hinos, objetivos, tópicos I, II, III e as perguntas. Quer testar? Toque em “Lição de modelo”." },
 ];
 
 export default function Importar() {
@@ -30,14 +29,13 @@ export default function Importar() {
   const router = useRouter();
   const [origem, setOrigem] = useState<Origem>("pdf");
   const [texto, setTexto] = useState("");
-  const [link, setLink] = useState("");
   const [trabalhando, setTrabalhando] = useState("");
   const [erro, setErro] = useState("");
-  const [resultado, setResultado] = useState<{ licao: Partial<Licao>; achados: number; tipo: OrigemLicao; url?: string; arquivo?: string } | null>(null);
+  const [resultado, setResultado] = useState<{ licao: Partial<Licao>; achados: number; tipo: OrigemLicao; arquivo?: string } | null>(null);
   const pdf = useRef<ArrayBuffer | null>(null);
   const [salvando, setSalvando] = useState(false);
 
-  const reconhecer = (t: string, tipo: OrigemLicao, extra: { url?: string; arquivo?: string } = {}) => {
+  const reconhecer = (t: string, tipo: OrigemLicao, extra: { arquivo?: string } = {}) => {
     const r = reconhecerLicao(t);
     setResultado({ ...r, tipo, ...extra });
     if (r.achados < 3) setErro("Não reconheci bem esta lição. Você pode seguir assim e completar à mão, ou tentar outra forma.");
@@ -68,28 +66,6 @@ export default function Importar() {
     }
   };
 
-  const buscarLink = async () => {
-    setErro("");
-    setResultado(null);
-    setTrabalhando("Buscando a lição no site…");
-    try {
-      const r = await fetch(`/api/licao?url=${encodeURIComponent(link.trim())}`);
-      const j = (await r.json()) as { texto?: string; erro?: string; url?: string };
-      if (!r.ok || !j.texto) throw new Error(j.erro || "Não foi possível buscar a lição.");
-      reconhecer(j.texto, "link", { url: j.url });
-    } catch (e) {
-      setErro(
-        e instanceof TypeError
-          ? "Sem internet agora. Conecte-se ou cole o texto da lição."
-          : e instanceof Error
-            ? e.message
-            : "Não foi possível buscar a lição.",
-      );
-    } finally {
-      setTrabalhando("");
-    }
-  };
-
   const preparar = async (manual = false) => {
     setSalvando(true);
     setErro("");
@@ -101,7 +77,7 @@ export default function Importar() {
         levar: itensLevarPadrao(p.hinos ?? []),
         origem: manual
           ? { tipo: "manual" }
-          : { tipo: resultado!.tipo, url: resultado!.url, arquivo: resultado!.arquivo, temPdf: !!pdf.current && resultado!.tipo === "pdf" },
+          : { tipo: resultado!.tipo, arquivo: resultado!.arquivo, temPdf: !!pdf.current && resultado!.tipo === "pdf" },
       });
       if (!manual && pdf.current && resultado?.tipo === "pdf") await guardarPdf(l.id, pdf.current);
       await s.repo.salvarLicao(l);
@@ -143,7 +119,7 @@ export default function Importar() {
         </div>
       </header>
 
-      <div role="radiogroup" aria-label="Origem da lição" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
+      <div role="radiogroup" aria-label="Origem da lição" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 8 }}>
         {OPCOES.map((o) => (
           <button
             key={o.id}
@@ -162,6 +138,10 @@ export default function Importar() {
       </div>
       <p className="secundario" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
         {OPCOES.find((o) => o.id === origem)!.ajuda}
+      </p>
+      <p className="secundario" style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>
+        Use a lição da revista que você adquiriu. O conteúdo das revistas tem direitos autorais da editora e fica
+        guardado só para você.
       </p>
 
       {origem === "pdf" && (
@@ -196,49 +176,10 @@ export default function Importar() {
               Reconhecer a lição
             </button>
             <button className="botao-fantasma" onClick={() => setTexto(TEXTO_EXEMPLO)}>
-              Ver exemplo
+              Lição de modelo
             </button>
           </div>
         </div>
-      )}
-
-      {origem === "link" && (
-        <form
-          className="linha"
-          style={{ gap: 8 }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (link.trim()) buscarLink();
-          }}
-        >
-          <input
-            className="campo"
-            type="url"
-            inputMode="url"
-            aria-label="Link da lição"
-            placeholder="https://www.estudantesdabiblia.com.br/…"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            style={{ flex: 1, minWidth: 0 }}
-          />
-          <button className="botao-contorno" disabled={!link.trim() || !!trabalhando}>
-            Buscar
-          </button>
-        </form>
-      )}
-      {origem === "link" && (
-        <a
-          href="https://www.estudantesdabiblia.com.br/cpad_sumario_geral.htm"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="cartao-suave"
-          style={{ fontSize: 13 }}
-        >
-          <strong>Lições online · Estudantes da Bíblia ↗</strong>
-          <span className="secundario" style={{ display: "block" }}>
-            Abra a lição no site, copie o endereço e cole acima.
-          </span>
-        </a>
       )}
 
       {trabalhando && (
