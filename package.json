@@ -1,0 +1,25 @@
+{
+  "name": "kerigma",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kerigma — app para pregadores e professores de EBD",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "icones": "NODE_PATH=$(npm root -g) node scripts/gerar-icones.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19",
+    "typescript": "5.9.3"
+  }
+}

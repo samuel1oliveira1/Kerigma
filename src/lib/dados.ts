@@ -1,0 +1,154 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  normalizarEstrutura,
+  novaMensagem,
+  type Compromisso,
+  type Mensagem,
+} from "./sermao";
+
+/** Tudo o que as telas precisam ler e gravar. */
+export interface Repositorio {
+  listarMensagens(): Promise<Mensagem[]>;
+  obterMensagem(id: string): Promise<Mensagem | null>;
+  criarMensagem(parcial?: Partial<Mensagem>): Promise<Mensagem>;
+  salvarMensagem(m: Mensagem): Promise<void>;
+  excluirMensagem(id: string): Promise<void>;
+  proximoCompromisso(): Promise<Compromisso | null>;
+}
+
+// ─── Modo aparelho (localStorage) ────────────────────────────
+
+const CHAVE_MENSAGENS = "kerigma:mensagens";
+const CHAVE_COMPROMISSOS = "kerigma:compromissos";
+
+function ler<T>(chave: string): T[] {
+  try {
+    const bruto = localStorage.getItem(chave);
+    return bruto ? (JSON.parse(bruto) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+function gravar<T>(chave: string, itens: T[]) {
+  localStorage.setItem(chave, JSON.stringify(itens));
+}
+
+export const repositorioLocal: Repositorio = {
+  async listarMensagens() {
+    return ler<Mensagem>(CHAVE_MENSAGENS)
+      .map((m) => ({ ...m, estrutura: normalizarEstrutura(m.estrutura) }))
+      .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+  },
+  async obterMensagem(id) {
+    const m = ler<Mensagem>(CHAVE_MENSAGENS).find((x) => x.id === id);
+    return m ? { ...m, estrutura: normalizarEstrutura(m.estrutura) } : null;
+  },
+  async criarMensagem(parcial) {
+    const m = novaMensagem(parcial);
+    gravar(CHAVE_MENSAGENS, [m, ...ler<Mensagem>(CHAVE_MENSAGENS)]);
+    return m;
+  },
+  async salvarMensagem(m) {
+    const todas = ler<Mensagem>(CHAVE_MENSAGENS);
+    const atual = { ...m, atualizadoEm: new Date().toISOString() };
+    const i = todas.findIndex((x) => x.id === m.id);
+    if (i >= 0) todas[i] = atual;
+    else todas.unshift(atual);
+    gravar(CHAVE_MENSAGENS, todas);
+  },
+  async excluirMensagem(id) {
+    gravar(CHAVE_MENSAGENS, ler<Mensagem>(CHAVE_MENSAGENS).filter((x) => x.id !== id));
+  },
+  async proximoCompromisso() {
+    const agora = new Date().toISOString();
+    return (
+      ler<Compromisso>(CHAVE_COMPROMISSOS)
+        .filter((c) => c.inicio >= agora)
+        .sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null
+    );
+  },
+};
+
+// ─── Modo nuvem (Supabase) ───────────────────────────────────
+
+interface LinhaMensagem {
+  id: string;
+  titulo: string;
+  texto_base: string;
+  pasta: Mensagem["pasta"];
+  tipo: Mensagem["tipo"];
+  abordagem: Mensagem["abordagem"];
+  estrutura: Mensagem["estrutura"];
+  criado_em: string;
+  atualizado_em: string;
+}
+
+const deLinha = (l: LinhaMensagem): Mensagem => ({
+  id: l.id,
+  titulo: l.titulo,
+  textoBase: l.texto_base,
+  pasta: l.pasta,
+  tipo: l.tipo,
+  abordagem: l.abordagem,
+  estrutura: normalizarEstrutura(l.estrutura),
+  criadoEm: l.criado_em,
+  atualizadoEm: l.atualizado_em,
+});
+
+const paraLinha = (m: Mensagem) => ({
+  id: m.id,
+  titulo: m.titulo,
+  texto_base: m.textoBase,
+  pasta: m.pasta,
+  tipo: m.tipo,
+  abordagem: m.abordagem,
+  estrutura: m.estrutura,
+});
+
+const COLUNAS = "id,titulo,texto_base,pasta,tipo,abordagem,estrutura,criado_em,atualizado_em";
+
+export function repositorioSupabase(sb: SupabaseClient): Repositorio {
+  const falhar = (e: { message: string } | null) => {
+    if (e) throw new Error(e.message);
+  };
+  return {
+    async listarMensagens() {
+      const { data, error } = await sb
+        .from("mensagens")
+        .select(COLUNAS)
+        .order("atualizado_em", { ascending: false });
+      falhar(error);
+      return (data as LinhaMensagem[]).map(deLinha);
+    },
+    async obterMensagem(id) {
+      const { data, error } = await sb.from("mensagens").select(COLUNAS).eq("id", id).maybeSingle();
+      falhar(error);
+      return data ? deLinha(data as LinhaMensagem) : null;
+    },
+    async criarMensagem(parcial) {
+      const m = novaMensagem(parcial);
+      const { data, error } = await sb.from("mensagens").insert(paraLinha(m)).select(COLUNAS).single();
+      falhar(error);
+      return deLinha(data as LinhaMensagem);
+    },
+    async salvarMensagem(m) {
+      const { error } = await sb.from("mensagens").update(paraLinha(m)).eq("id", m.id);
+      falhar(error);
+    },
+    async excluirMensagem(id) {
+      const { error } = await sb.from("mensagens").delete().eq("id", id);
+      falhar(error);
+    },
+    async proximoCompromisso() {
+      const { data, error } = await sb
+        .from("compromissos")
+        .select("id,titulo,local,inicio")
+        .gte("inicio", new Date().toISOString())
+        .order("inicio", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      falhar(error);
+      return (data as Compromisso | null) ?? null;
+    },
+  };
+}
