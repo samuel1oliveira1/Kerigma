@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useExigirSessao } from "@/lib/sessao";
+import { usePastas } from "@/lib/pastas";
 import { nomePasta, type Mensagem } from "@/lib/sermao";
 import type { Licao } from "@/lib/licao";
 import {
@@ -64,6 +65,7 @@ const CORES = { normal: "var(--texto)", metade: "#FBBF24", final: "#F87171" } as
 // ─── Lista para escolher a mensagem ───────────────────────────
 function Escolher() {
   const s = useExigirSessao();
+  const [pastas] = usePastas(s.repo, !!s.modo);
   const [lista, setLista] = useState<Mensagem[] | null>(null);
   useEffect(() => {
     if (!s.modo) return;
@@ -103,7 +105,7 @@ function Escolher() {
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontWeight: 600 }}>{m.titulo || "Mensagem sem título"}</span>
                 <span className="secundario" style={{ fontSize: 13 }}>
-                  {[m.textoBase, nomePasta(m.pasta)].filter(Boolean).join(" · ")}
+                  {[m.textoBase, nomePasta(m.pasta, pastas)].filter(Boolean).join(" · ")}
                 </span>
               </span>
             </Link>

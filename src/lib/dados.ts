@@ -3,6 +3,8 @@ import {
   normalizarEstrutura,
   novaMensagem,
   novoCompromisso,
+  PASTAS,
+  type PastaInfo,
   type Compromisso,
   type Mensagem,
 } from "./sermao";
@@ -20,6 +22,8 @@ export interface Repositorio {
   /** Cria ou atualiza. */
   salvarCompromisso(c: Compromisso): Promise<void>;
   excluirCompromisso(id: string): Promise<void>;
+  listarPastas(): Promise<PastaInfo[]>;
+  salvarPastas(lista: PastaInfo[]): Promise<void>;
   listarLicoes(): Promise<Licao[]>;
   obterLicao(id: string): Promise<Licao | null>;
   /** Cria ou atualiza. */
@@ -37,6 +41,7 @@ export function ordenarLicoes(lista: Licao[]): Licao[] {
 const CHAVE_MENSAGENS = "kerigma:mensagens";
 const CHAVE_COMPROMISSOS = "kerigma:compromissos";
 const CHAVE_LICOES = "kerigma:licoes";
+const CHAVE_PASTAS = "kerigma:pastas";
 
 function ler<T>(chave: string): T[] {
   try {
@@ -84,6 +89,13 @@ export const repositorioLocal: Repositorio = {
         .filter((c) => c.inicio >= agora)
         .sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null
     );
+  },
+  async listarPastas() {
+    const salvas = localStorage.getItem(CHAVE_PASTAS);
+    return salvas ? ler<PastaInfo>(CHAVE_PASTAS) : PASTAS;
+  },
+  async salvarPastas(lista) {
+    gravar(CHAVE_PASTAS, lista);
   },
   async listarCompromissos() {
     return ler<Compromisso>(CHAVE_COMPROMISSOS)
@@ -225,6 +237,20 @@ export function repositorioSupabase(sb: SupabaseClient): Repositorio {
         .maybeSingle();
       falhar(error);
       return data ? deLinhaCompromisso(data as LinhaCompromisso) : null;
+    },
+    async listarPastas() {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return PASTAS;
+      const { data, error } = await sb.from("perfis").select("pastas").eq("id", u.user.id).maybeSingle();
+      falhar(error);
+      const l = data?.pastas as PastaInfo[] | null | undefined;
+      return Array.isArray(l) ? l : PASTAS;
+    },
+    async salvarPastas(lista) {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return;
+      const { error } = await sb.from("perfis").update({ pastas: lista }).eq("id", u.user.id);
+      falhar(error);
     },
     async listarCompromissos() {
       const { data, error } = await sb.from("compromissos").select(COLUNAS_COMPROMISSO).order("inicio", { ascending: true });

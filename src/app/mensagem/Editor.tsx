@@ -4,9 +4,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useExigirSessao } from "@/lib/sessao";
+import { usePastas } from "@/lib/pastas";
+import { NovaPasta } from "@/components/Pastas";
 import {
   ABORDAGENS,
-  PASTAS,
+  nomePasta,
+  novaPasta,
   ROMANOS,
   TIPOS,
   novaDivisao,
@@ -149,6 +152,8 @@ function Parte({
 
 export function Editor() {
   const s = useExigirSessao();
+  const [pastas, salvarPastas] = usePastas(s.repo, !!s.modo);
+  const [criandoPasta, setCriandoPasta] = useState(false);
   const router = useRouter();
   const id = useSearchParams().get("id");
   const [m, setM] = useState<Mensagem | null>(null);
@@ -733,7 +738,7 @@ export function Editor() {
           </h1>
           <div className="secundario" style={{ fontSize: 13 }}>
             {m.textoBase ? `Texto base: ${m.textoBase}` : "Sem texto base ainda"} ·{" "}
-            {PASTAS.find((p) => p.id === m.pasta)?.nome}
+            {nomePasta(m.pasta, pastas)}
           </div>
         </div>
 
@@ -751,8 +756,8 @@ export function Editor() {
           <span className="rotulo" id="r-pasta">
             Pasta
           </span>
-          <div role="group" aria-labelledby="r-pasta" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6 }}>
-            {PASTAS.map((p) => (
+          <div role="group" aria-labelledby="r-pasta" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(110px,1fr))", gap: 6 }}>
+            {pastas.map((p) => (
               <button
                 key={p.id}
                 className="opcao"
@@ -762,7 +767,22 @@ export function Editor() {
                 {p.nome}
               </button>
             ))}
+            <button className="opcao" onClick={() => setCriandoPasta(true)}>
+              + Nova
+            </button>
           </div>
+          {criandoPasta && (
+            <NovaPasta
+              existentes={pastas}
+              aoCriar={async (nome) => {
+                const p = novaPasta(nome);
+                await salvarPastas([...pastas, p]);
+                mudar((a) => ({ ...a, pasta: p.id }));
+                setCriandoPasta(false);
+              }}
+              aoFechar={() => setCriandoPasta(false)}
+            />
+          )}
 
           <span className="rotulo" id="r-tipo" style={{ marginTop: 4 }}>
             Estrutura do sermão

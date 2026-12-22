@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useExigirSessao } from "@/lib/sessao";
 import {
-  PASTAS,
   TIPOS_COMPROMISSO,
   mensagemExemplo,
   nomePasta,
@@ -14,8 +13,10 @@ import {
   type Mensagem,
   type Pasta,
 } from "@/lib/sermao";
-import { IconeMais, IconePasta, IconeSair } from "@/components/Icones";
+import { IconeMais, IconeSair } from "@/components/Icones";
 import { VersiculoDoDia } from "@/components/VersiculoDoDia";
+import { SecaoPastas } from "@/components/Pastas";
+import { usePastas } from "@/lib/pastas";
 
 const DIAS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
@@ -39,6 +40,7 @@ export default function Inicio() {
   const [criando, setCriando] = useState(false);
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState("");
+  const [pastas, salvarPastas] = usePastas(s.repo, !!s.modo);
 
   const carregar = useCallback(async () => {
     try {
@@ -60,7 +62,7 @@ export default function Inicio() {
       setCriando(true);
       setErro("");
       try {
-        const m = await s.repo.criarMensagem(exemplo ? mensagemExemplo() : filtro ? { pasta: filtro } : {});
+        const m = await s.repo.criarMensagem(exemplo ? mensagemExemplo() : filtro && filtro !== "__sem" ? { pasta: filtro } : {});
         router.push(`/mensagem?id=${m.id}`);
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Não foi possível criar a mensagem.");
@@ -80,8 +82,11 @@ export default function Inicio() {
 
   if (s.carregando || !s.modo) return <div className="carregando">Carregando…</div>;
 
-  const visiveis = (mensagens ?? []).filter((m) => !filtro || m.pasta === filtro);
-  const contagem = (p: Pasta) => (mensagens ?? []).filter((m) => m.pasta === p).length;
+  const conhecidas = new Set(pastas.map((p) => p.id));
+  const visiveis = (mensagens ?? []).filter((m) =>
+    !filtro ? true : filtro === "__sem" ? !conhecidas.has(m.pasta) : m.pasta === filtro,
+  );
+  const nomeFiltro = filtro === "__sem" ? "Sem pasta" : filtro ? nomePasta(filtro, pastas) : "";
   const dataComp = compromisso ? new Date(compromisso.inicio) : null;
 
   return (
@@ -226,45 +231,22 @@ export default function Inicio() {
         </p>
       )}
 
-      <section aria-labelledby="t-pastas" style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4 }}>
-        <h2 id="t-pastas" className="rotulo" style={{ margin: 0 }}>
-          Pastas
-        </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 8 }}>
-          {PASTAS.map((p) => {
-            const ativa = filtro === p.id;
-            return (
-              <button
-                key={p.id}
-                aria-pressed={ativa}
-                onClick={() => setFiltro(ativa ? null : p.id)}
-                className="cartao linha"
-                style={{
-                  padding: "11px 14px",
-                  minHeight: 48,
-                  textAlign: "left",
-                  borderColor: ativa ? "var(--ouro)" : undefined,
-                  background: ativa ? "var(--ouro-veu)" : undefined,
-                  color: "var(--texto)",
-                }}
-              >
-                <span style={{ color: "var(--ouro)", display: "flex" }}>
-                  <IconePasta tamanho={18} />
-                </span>
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{p.nome}</span>
-                <span className="secundario" style={{ fontSize: 12 }}>
-                  {mensagens ? contagem(p.id) : ""}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <SecaoPastas
+        pastas={pastas}
+        mensagens={mensagens}
+        filtro={filtro}
+        aoFiltrar={setFiltro}
+        aoSalvar={salvarPastas}
+        aoMover={async (de, para) => {
+          for (const m of (mensagens ?? []).filter((x) => x.pasta === de)) await s.repo.salvarMensagem({ ...m, pasta: para });
+          await carregar();
+        }}
+      />
 
       <section aria-labelledby="t-lista" style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4 }}>
         <div className="linha entre">
           <h2 id="t-lista" className="rotulo" style={{ margin: 0 }}>
-            {filtro ? `Mensagens · ${nomePasta(filtro)}` : "Minhas mensagens"}
+            {filtro ? `Mensagens · ${nomeFiltro}` : "Minhas mensagens"}
           </h2>
           {filtro && (
             <button className="botao-fantasma" style={{ minHeight: 32, padding: 0, fontSize: 13 }} onClick={() => setFiltro(null)}>
@@ -278,7 +260,7 @@ export default function Inicio() {
         ) : visiveis.length === 0 ? (
           <div className="cartao vazio" style={{ borderStyle: "dashed" }}>
             <p style={{ margin: 0, fontWeight: 600 }}>
-              {filtro ? `Nenhuma mensagem em ${nomePasta(filtro)} ainda.` : "Nenhuma mensagem ainda."}
+              {filtro ? `Nenhuma mensagem em ${nomeFiltro} ainda.` : "Nenhuma mensagem ainda."}
             </p>
             <p className="secundario" style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>
               Toque em “Nova mensagem” para montar seu esboço: título, texto, proposição, divisões e conclusão.
@@ -304,7 +286,7 @@ export default function Inicio() {
                   </span>
                   <span className="linha" style={{ gap: 6, marginTop: 7 }}>
                     <span className="etiqueta ouro">{nomeTipo(m.tipo)}</span>
-                    <span className="etiqueta">{nomePasta(m.pasta)}</span>
+                    <span className="etiqueta">{nomePasta(m.pasta, pastas)}</span>
                   </span>
                 </Link>
               </li>

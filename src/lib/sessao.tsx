@@ -185,6 +185,11 @@ export function ProvedorSessao({ children }: { children: React.ReactNode }) {
         n++;
       }
     }
+    if (localStorage.getItem("kerigma:pastas")) {
+      const daqui = await local.listarPastas();
+      const la = await nuvem.listarPastas();
+      await nuvem.salvarPastas([...la, ...daqui.filter((p) => !la.some((x) => x.id === p.id))]);
+    }
     for (const l of await local.listarLicoes()) {
       await nuvem.salvarLicao(l);
       n++;

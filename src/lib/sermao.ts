@@ -4,11 +4,18 @@
 // entre elas) e Conclusão (recapitulação, aplicação e apelo/ministração).
 // A aplicação é opcional e pode aparecer em cada divisão, em cada subdivisão e na conclusão.
 
-export type Pasta = "cultos" | "jovens" | "ebd" | "celulas";
+/** Id da pasta: as quatro de sempre ou uma criada pela pessoa (ex.: "p-depressao-x1"). */
+export type Pasta = string;
+
+export interface PastaInfo {
+  id: Pasta;
+  nome: string;
+}
 export type TipoSermao = "tematico" | "textual" | "expositivo";
 export type Abordagem = "dedutiva" | "indutiva" | "mista";
 
-export const PASTAS: { id: Pasta; nome: string }[] = [
+/** Pastas iniciais (a pessoa pode renomear, apagar e criar outras). */
+export const PASTAS: PastaInfo[] = [
   { id: "cultos", nome: "Cultos" },
   { id: "jovens", nome: "Jovens" },
   { id: "ebd", nome: "EBD" },
@@ -257,8 +264,19 @@ export const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", 
 export function nomeTipo(t: TipoSermao) {
   return TIPOS.find((x) => x.id === t)?.nome ?? t;
 }
-export function nomePasta(p: Pasta) {
-  return PASTAS.find((x) => x.id === p)?.nome ?? p;
+export function nomePasta(p: Pasta, lista: PastaInfo[] = PASTAS) {
+  return lista.find((x) => x.id === p)?.nome ?? PASTAS.find((x) => x.id === p)?.nome ?? "Sem pasta";
+}
+
+export function novaPasta(nome: string): PastaInfo {
+  const base = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 24);
+  return { id: `p-${base || "pasta"}-${Math.random().toString(36).slice(2, 6)}`, nome: nome.trim() };
 }
 
 /** Mensagem de exemplo (Rm 12:1-2) para quem quer ver a estrutura preenchida. */

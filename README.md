@@ -146,7 +146,7 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 
 ### Configurar (uma vez)
 
-1. **Supabase**: crie o projeto, rode as migrações `supabase/migrations/0001…0004` no SQL Editor.
+1. **Supabase**: crie o projeto, rode as migrações `supabase/migrations/0001…0005` no SQL Editor.
    - Authentication → URL Configuration: Site URL `https://kerigma-xi.vercel.app`; Redirect URLs `https://kerigma-xi.vercel.app/**`.
    - Authentication → Providers → Google: ative com o Client ID e Secret criados no Google Cloud (OAuth, redirect `https://<projeto>.supabase.co/auth/v1/callback`).
 2. **Mercado Pago**: em Suas integrações, crie uma aplicação; copie o *Access Token* de produção. Em Webhooks, cadastre `https://kerigma-xi.vercel.app/api/mercadopago` com o evento **Planos e assinaturas** (e Pagamentos de assinaturas) e copie a *assinatura secreta*.
