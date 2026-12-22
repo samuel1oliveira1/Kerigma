@@ -2,7 +2,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { PRECOS, type Plano } from "@/lib/acesso";
+import { PRECOS, PRECO_ANUAL_PIX, type FormaAnual, type Plano } from "@/lib/acesso";
 
 const MP = "https://api.mercadopago.com";
 
@@ -56,14 +56,85 @@ interface Preapproval {
   auto_recurring?: { frequency: number; frequency_type: string };
 }
 
+/** Apoio anual: pagamento único (Pix, ou cartão em até 12x) pelo Checkout do Mercado Pago. */
+export async function criarPagamentoAnual(opc: { usuarioId: string; emailPagador: string; origem: string; forma: FormaAnual }) {
+  const volta = `${opc.origem}/conta?apoio=anual`;
+  const pix = opc.forma === "pix";
+  const pref = await mp<{ init_point?: string }>("/checkout/preferences", {
+    method: "POST",
+    body: JSON.stringify({
+      items: [
+        {
+          id: "apoio-anual",
+          title: pix ? "Apoio anual ao projeto Kerigma (Pix)" : "Apoio anual ao projeto Kerigma",
+          quantity: 1,
+          unit_price: pix ? PRECO_ANUAL_PIX : PRECOS.anual,
+          currency_id: "BRL",
+        },
+      ],
+      external_reference: opc.usuarioId,
+      metadata: { kerigma: "anual", forma: opc.forma },
+      payer: opc.emailPagador ? { email: opc.emailPagador } : undefined,
+      payment_methods: pix
+        ? {
+            installments: 1,
+            excluded_payment_types: [{ id: "credit_card" }, { id: "debit_card" }, { id: "prepaid_card" }, { id: "ticket" }, { id: "atm" }],
+          }
+        : { installments: 12, excluded_payment_types: [{ id: "bank_transfer" }, { id: "ticket" }, { id: "atm" }] },
+      back_urls: { success: volta, pending: volta, failure: volta },
+      auto_return: "approved",
+      notification_url: `${opc.origem}/api/mercadopago`,
+      statement_descriptor: "KERIGMA",
+    }),
+  });
+  if (!pref.init_point) throw new ErroServidor("O Mercado Pago não devolveu o link de pagamento.", 502);
+  return pref.init_point;
+}
+
+interface Pagamento {
+  id: number;
+  status: string;
+  external_reference?: string;
+  transaction_amount?: number;
+  metadata?: { kerigma?: string; forma?: string };
+}
+
+/**
+ * Confere um pagamento avulso (apoio anual). Se aprovado, soma 1 ano ao acesso — uma vez só por pagamento.
+ * Pagamentos de outras origens (ex.: cobranças do apoio mensal) são ignorados aqui.
+ */
+export async function processarPagamento(id: string, usuarioEsperado?: string) {
+  const pg = await mp<Pagamento>(`/v1/payments/${encodeURIComponent(id)}`);
+  if (pg.metadata?.kerigma !== "anual") return null;
+  const usuario = pg.external_reference;
+  if (!usuario || !UUID.test(usuario)) return null;
+  if (usuarioEsperado && usuario !== usuarioEsperado) throw new ErroServidor("Pagamento de outra conta.", 403);
+  if (pg.status !== "approved") return pg.status;
+  const minimo = pg.metadata?.forma === "pix" ? PRECO_ANUAL_PIX : PRECOS.anual;
+  if ((pg.transaction_amount ?? 0) + 0.01 < minimo) return "valor";
+
+  const sb = supabaseAdmin();
+  const { data: atual } = await sb.from("perfis").select("pago_ate,mp_ultimo_pagamento").eq("id", usuario).maybeSingle();
+  if (!atual) return null;
+  if (atual.mp_ultimo_pagamento === String(pg.id)) return "approved";
+  const base = Math.max(Date.now(), atual.pago_ate ? new Date(atual.pago_ate).getTime() : 0);
+  await sb
+    .from("perfis")
+    .update({ plano: "anual", pago_ate: new Date(base + 365 * 86400000).toISOString(), mp_ultimo_pagamento: String(pg.id) })
+    .eq("id", usuario);
+  return "approved";
+}
+
 /** Cria a assinatura no Mercado Pago e devolve o endereço de pagamento. */
 export async function criarAssinatura(opc: {
   usuarioId: string;
   emailPagador: string;
   plano: Plano;
+  forma?: FormaAnual;
   origem: string;
 }) {
-  const anual = opc.plano === "anual";
+  if (opc.plano === "anual") return criarPagamentoAnual({ ...opc, forma: opc.forma === "pix" ? "pix" : "cartao" });
+  const anual = false;
   const p = await mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSessao } from "@/lib/sessao";
-import { PRECOS, formatarPreco, type Plano } from "@/lib/acesso";
+import { PRECOS, PRECO_ANUAL_PIX, formatarPreco, type Plano } from "@/lib/acesso";
 import { chamarAssinatura } from "@/lib/assinatura-cliente";
 import { PROJETO } from "@/lib/projeto";
 
@@ -20,7 +20,8 @@ const VANTAGENS = [
 export default function Assinar() {
   const s = useSessao();
   const router = useRouter();
-  const [plano, setPlano] = useState<Plano>("anual");
+  const [opcao, setOpcao] = useState<"pix" | "cartao" | "mensal">("pix");
+  const plano: Plano = opcao === "mensal" ? "mensal" : "anual";
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
@@ -35,13 +36,36 @@ export default function Assinar() {
   if (s.carregando || !s.modo) return <div className="carregando">Carregando…</div>;
 
   const sit = s.situacao;
-  const economia = Math.round((1 - PRECOS.anual / (PRECOS.mensal * 12)) * 100);
+  const economiaPix = Math.round((1 - PRECO_ANUAL_PIX / (PRECOS.mensal * 12)) * 100);
+  const OPCOES = [
+    {
+      id: "pix" as const,
+      nome: "Anual no Pix",
+      preco: PRECO_ANUAL_PIX,
+      selo: economiaPix > 0 ? `Melhor preço · −${economiaPix}%` : "",
+      detalhe: <>por ano, à vista · sai {formatarPreco(PRECO_ANUAL_PIX / 12)}/mês</>,
+    },
+    {
+      id: "cartao" as const,
+      nome: "Anual no cartão",
+      preco: PRECOS.anual,
+      selo: "",
+      detalhe: <>por ano · em até 12x de {formatarPreco(PRECOS.anual / 12)}</>,
+    },
+    {
+      id: "mensal" as const,
+      nome: "Mensal",
+      preco: PRECOS.mensal,
+      selo: "",
+      detalhe: <>todo mês no cartão · não ocupa o limite do ano · encerre quando quiser</>,
+    },
+  ];
 
   const assinar = async () => {
     setErro("");
     setEnviando(true);
     try {
-      const { url } = await chamarAssinatura<{ url: string }>("POST", { plano, email: email.trim() });
+      const { url } = await chamarAssinatura<{ url: string }>("POST", { plano, forma: opcao === "pix" ? "pix" : "cartao", email: email.trim() });
       window.location.href = url;
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível abrir o pagamento.");
@@ -100,28 +124,36 @@ export default function Assinar() {
 
       <span className="rotulo">Escolha como apoiar</span>
 
-      <div className="planos" role="radiogroup" aria-label="Forma de apoio">
-        {(["anual", "mensal"] as Plano[]).map((p) => (
+      <div className="planos tres" role="radiogroup" aria-label="Forma de apoio">
+        {OPCOES.map((o) => (
           <button
-            key={p}
+            key={o.id}
             type="button"
             role="radio"
-            aria-checked={plano === p}
-            className={`plano${plano === p ? " escolhido" : ""}`}
-            onClick={() => setPlano(p)}
+            aria-checked={opcao === o.id}
+            className={`plano${opcao === o.id ? " escolhido" : ""}`}
+            onClick={() => setOpcao(o.id)}
           >
-            {p === "anual" && economia > 0 && <span className="selo-economia">Economize {economia}%</span>}
+            {o.selo && <span className="selo-economia">{o.selo}</span>}
             <span className="rotulo" style={{ fontSize: 11 }}>
-              {p === "anual" ? "Apoio anual" : "Apoio mensal"}
+              {o.nome}
             </span>
-            <span className="preco">{formatarPreco(PRECOS[p])}</span>
-            <span className="secundario" style={{ fontSize: 12 }}>
-              {p === "anual" ? `por ano · ${formatarPreco(PRECOS.anual / 12)}/mês` : "por mês"}
+            <span className="preco">{formatarPreco(o.preco)}</span>
+            <span className="secundario" style={{ fontSize: 12, lineHeight: 1.45 }}>
+              {o.detalhe}
             </span>
           </button>
         ))}
       </div>
 
+      {plano === "anual" ? (
+        <p className="secundario" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+          {opcao === "pix"
+            ? "Pagamento único no Pix pelo Mercado Pago: aparece um QR Code ou código copia-e-cola para pagar no app do seu banco."
+            : "Pagamento único no cartão pelo Mercado Pago, à vista ou em até 12x (o parcelamento pode ter juros da operadora)."}{" "}
+          Não renova sozinho: perto de vencer, o app avisa.
+        </p>
+      ) : (
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span className="rotulo">E-mail da sua conta do Mercado Pago</span>
         <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
@@ -130,6 +162,7 @@ export default function Assinar() {
           automaticamente. Você pode encerrar quando quiser.
         </span>
       </label>
+      )}
 
       {erro && (
         <p className="aviso erro" role="alert" style={{ margin: 0 }}>
@@ -137,8 +170,8 @@ export default function Assinar() {
         </p>
       )}
 
-      <button className="botao-ouro" style={{ minHeight: 54 }} onClick={assinar} disabled={enviando || !email}>
-        {enviando ? "Abrindo o Mercado Pago…" : `Quero apoiar · ${formatarPreco(PRECOS[plano])}${plano === "anual" ? " por ano" : " por mês"}`}
+      <button className="botao-ouro" style={{ minHeight: 54 }} onClick={assinar} disabled={enviando || (plano === "mensal" && !email)}>
+        {enviando ? "Abrindo o Mercado Pago…" : `Quero apoiar · ${formatarPreco(OPCOES.find((o) => o.id === opcao)!.preco)}${opcao === "pix" ? " no Pix" : plano === "anual" ? " por ano" : " por mês"}`}
       </button>
 
       <div className="linha entre">

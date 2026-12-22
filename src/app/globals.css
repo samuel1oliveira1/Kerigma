@@ -1365,3 +1365,14 @@ body:has(.telao) .nav-inferior {
   color: var(--ouro-claro);
   font-size: 14px;
 }
+.planos.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 560px) {
+  .planos.tres {
+    grid-template-columns: 1fr;
+  }
+}
+.planos.tres .plano {
+  padding-top: 22px;
+}

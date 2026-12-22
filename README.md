@@ -146,7 +146,7 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 
 ### Configurar (uma vez)
 
-1. **Supabase**: crie o projeto, rode as migrações `supabase/migrations/0001…0005` no SQL Editor.
+1. **Supabase**: crie o projeto, rode as migrações `supabase/migrations/0001…0006` no SQL Editor.
    - Authentication → URL Configuration: Site URL `https://kerigma-xi.vercel.app`; Redirect URLs `https://kerigma-xi.vercel.app/**`.
    - Authentication → Providers → Google: ative com o Client ID e Secret criados no Google Cloud (OAuth, redirect `https://<projeto>.supabase.co/auth/v1/callback`).
 2. **Mercado Pago**: em Suas integrações, crie uma aplicação; copie o *Access Token* de produção. Em Webhooks, cadastre `https://kerigma-xi.vercel.app/api/mercadopago` com o evento **Planos e assinaturas** (e Pagamentos de assinaturas) e copie a *assinatura secreta*.
@@ -159,6 +159,6 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 | `SUPABASE_SECRET_KEY` | chave secreta (service_role) — **segredo** |
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago — **segredo** |
 | `MP_WEBHOOK_SECRET` | assinatura secreta do webhook — **segredo** |
-| `NEXT_PUBLIC_PRECO_MENSAL` / `NEXT_PUBLIC_PRECO_ANUAL` | preços (padrão 19.90 e 174.90) |
+| `NEXT_PUBLIC_PRECO_MENSAL` / `NEXT_PUBLIC_PRECO_ANUAL` / `NEXT_PUBLIC_PRECO_ANUAL_PIX` | valores (padrão 19.90, 174.90 no cartão e 149.90 no Pix) |
 
 Depois de salvar as variáveis, faça um novo deploy (Deployments → Redeploy).

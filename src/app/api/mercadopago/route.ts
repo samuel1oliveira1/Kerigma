@@ -1,7 +1,7 @@
 // Avisos (webhooks) do Mercado Pago sobre assinaturas.
 // A situação é sempre relida na API do Mercado Pago; o conteúdo do aviso só diz qual assinatura mudou.
 import { NextResponse } from "next/server";
-import { avisoAutentico, preapprovalDoPagamento, sincronizarAssinatura } from "@/lib/servidor/assinatura";
+import { avisoAutentico, preapprovalDoPagamento, processarPagamento, sincronizarAssinatura } from "@/lib/servidor/assinatura";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,8 @@ export async function POST(req: Request) {
       if (pre) await sincronizarAssinatura(pre);
     } else if (tipo.includes("preapproval")) {
       await sincronizarAssinatura(id);
+    } else if (tipo === "payment") {
+      await processarPagamento(id);
     }
   } catch (e) {
     console.error("aviso do Mercado Pago", tipo, id, e);

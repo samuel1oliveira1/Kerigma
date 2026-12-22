@@ -171,6 +171,18 @@ export default function Inicio() {
         </div>
       )}
 
+      {s.situacao?.tipo === "assinante" &&
+        s.situacao.plano === "anual" &&
+        s.situacao.ate &&
+        s.situacao.ate.getTime() - Date.now() < 15 * 86400000 && (
+          <div className="faixa-teste">
+            <span>✦ Seu apoio anual vence em {s.situacao.ate.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}</span>
+            <Link href="/assinar" className="pilula">
+              Renovar
+            </Link>
+          </div>
+        )}
+
       <VersiculoDoDia />
 
       {compromisso && dataComp ? (

@@ -33,6 +33,42 @@ function Conta() {
 
   // Voltou do Mercado Pago: confere a assinatura na hora.
   const retorno = params.get("assinatura") === "retorno";
+  const retornoAnual = params.get("apoio") === "anual";
+  const pagamentoId = params.get("payment_id") ?? params.get("collection_id");
+  useEffect(() => {
+    if (!retornoAnual || s.modo !== "nuvem") return;
+    if (!pagamentoId || pagamentoId === "null") {
+      setAviso("O pagamento não foi concluído. Você pode tentar de novo quando quiser.");
+      return;
+    }
+    setAviso("Conferindo o pagamento…");
+    let tentativas = 0;
+    const conferir = async () => {
+      tentativas++;
+      try {
+        const { status } = await chamarAssinatura<{ status: string | null }>("PUT", { pagamento: pagamentoId });
+        await s.recarregarPerfil();
+        if (status === "approved") {
+          setAviso("Apoio anual confirmado! Muito obrigado por semear neste projeto. Deus abençoe o seu ministério.");
+          return;
+        }
+        if (status === "pending" || status === "in_process") {
+          setAviso("Pagamento em processamento (Pix ou análise do cartão). Assim que for aprovado, seu acesso é liberado sozinho.");
+          if (tentativas < 20) setTimeout(conferir, 6000);
+          return;
+        }
+        if (status === "rejected" || status === "cancelled") {
+          setAviso("O pagamento não foi aprovado. Tente de novo ou escolha outra forma de pagamento.");
+          return;
+        }
+      } catch {
+        /* tenta de novo */
+      }
+      if (tentativas < 6) setTimeout(conferir, 4000);
+    };
+    conferir();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retornoAnual, pagamentoId, s.modo]);
   useEffect(() => {
     if (!retorno || s.modo !== "nuvem") return;
     setAviso("Conferindo o pagamento…");
@@ -133,7 +169,17 @@ function Conta() {
               Teste grátis: {sit.dias} dia{sit.dias > 1 ? "s" : ""} restante{sit.dias > 1 ? "s" : ""} (até {dataCurta(sit.ate)}).
             </p>
           )}
-          {sit?.tipo === "assinante" && (
+          {sit?.tipo === "assinante" && sit.plano === "anual" && (
+            <p style={{ margin: 0 }}>
+              Apoiador anual ✦ obrigado!{sit.ate ? ` Acesso até ${dataCurta(sit.ate)}.` : ""}
+            </p>
+          )}
+          {sit?.tipo === "assinante" && sit.plano === "anual" && sit.ate && sit.ate.getTime() - Date.now() < 30 * 86400000 && (
+            <Link href="/assinar" className="botao-ouro">
+              Renovar apoio
+            </Link>
+          )}
+          {sit?.tipo === "assinante" && sit.plano !== "anual" && (
             <p style={{ margin: 0 }}>
               {sit.cancelada ? "Apoio encerrado" : `Apoiador ${sit.plano ?? ""} ✦ obrigado!`}
               {sit.ate ? (sit.cancelada ? ` Acesso até ${dataCurta(sit.ate)}.` : ` Próxima contribuição em ${dataCurta(sit.ate)}.`) : ""}
@@ -141,12 +187,12 @@ function Conta() {
           )}
           {sit?.tipo === "vencido" && <p style={{ margin: 0 }}>Seu acesso venceu.</p>}
 
-          {(sit?.tipo === "teste" || sit?.tipo === "vencido" || (sit?.tipo === "assinante" && sit.cancelada)) && (
+          {(sit?.tipo === "teste" || sit?.tipo === "vencido" || (sit?.tipo === "assinante" && sit.plano !== "anual" && sit.cancelada)) && (
             <Link href="/assinar" className="botao-ouro">
               Apoiar o projeto
             </Link>
           )}
-          {sit?.tipo === "assinante" && !sit.cancelada && (
+          {sit?.tipo === "assinante" && sit.plano !== "anual" && !sit.cancelada && (
             <button
               className="botao-fantasma"
               style={{ color: "var(--perigo)" }}

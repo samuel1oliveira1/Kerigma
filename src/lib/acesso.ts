@@ -21,6 +21,10 @@ export const PRECOS: Record<Plano, number> = {
   anual: Number(process.env.NEXT_PUBLIC_PRECO_ANUAL ?? 174.9),
 };
 
+/** Apoio anual pago no Pix (à vista, com desconto). */
+export const PRECO_ANUAL_PIX = Number(process.env.NEXT_PUBLIC_PRECO_ANUAL_PIX ?? 149.9);
+export type FormaAnual = "pix" | "cartao";
+
 export const formatarPreco = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Dias de tolerância depois do vencimento (atraso na cobrança do cartão). */

@@ -6,6 +6,7 @@ import {
   ErroServidor,
   cancelarAssinatura,
   criarAssinatura,
+  processarPagamento,
   sincronizarAssinatura,
   supabaseAdmin,
   usuarioDaRequisicao,
@@ -28,14 +29,15 @@ async function assinaturaAtual(usuarioId: string) {
 export async function POST(req: Request) {
   try {
     const u = await usuarioDaRequisicao(req);
-    const corpo = (await req.json().catch(() => ({}))) as { plano?: string; email?: string };
+    const corpo = (await req.json().catch(() => ({}))) as { plano?: string; email?: string; forma?: string };
     if (corpo.plano !== "mensal" && corpo.plano !== "anual") throw new ErroServidor("Escolha um plano.", 400);
     const email = (corpo.email || u.email || "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroServidor("Informe o e-mail da sua conta do Mercado Pago.", 400);
+    if (corpo.plano === "mensal" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroServidor("Informe o e-mail da sua conta do Mercado Pago.", 400);
     const url = await criarAssinatura({
       usuarioId: u.id,
       emailPagador: email,
       plano: corpo.plano,
+      forma: corpo.forma === "pix" ? "pix" : "cartao",
       origem: new URL(req.url).origin,
     });
     return NextResponse.json({ url });
@@ -47,6 +49,9 @@ export async function POST(req: Request) {
 export async function PUT(req: Request) {
   try {
     const u = await usuarioDaRequisicao(req);
+    const corpo = (await req.json().catch(() => ({}))) as { pagamento?: string };
+    if (corpo.pagamento && /^\d+$/.test(corpo.pagamento))
+      return NextResponse.json({ status: await processarPagamento(corpo.pagamento, u.id) });
     const id = await assinaturaAtual(u.id);
     const status = id ? await sincronizarAssinatura(id) : null;
     return NextResponse.json({ status });
