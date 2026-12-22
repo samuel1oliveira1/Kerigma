@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   normalizarEstrutura,
   novaMensagem,
+  novoCompromisso,
   type Compromisso,
   type Mensagem,
 } from "./sermao";
@@ -15,6 +16,10 @@ export interface Repositorio {
   salvarMensagem(m: Mensagem): Promise<void>;
   excluirMensagem(id: string): Promise<void>;
   proximoCompromisso(): Promise<Compromisso | null>;
+  listarCompromissos(): Promise<Compromisso[]>;
+  /** Cria ou atualiza. */
+  salvarCompromisso(c: Compromisso): Promise<void>;
+  excluirCompromisso(id: string): Promise<void>;
   listarLicoes(): Promise<Licao[]>;
   obterLicao(id: string): Promise<Licao | null>;
   /** Cria ou atualiza. */
@@ -75,9 +80,25 @@ export const repositorioLocal: Repositorio = {
     const agora = new Date().toISOString();
     return (
       ler<Compromisso>(CHAVE_COMPROMISSOS)
+        .map((c) => novoCompromisso(c))
         .filter((c) => c.inicio >= agora)
         .sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null
     );
+  },
+  async listarCompromissos() {
+    return ler<Compromisso>(CHAVE_COMPROMISSOS)
+      .map((c) => novoCompromisso(c))
+      .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  },
+  async salvarCompromisso(c) {
+    const todos = ler<Compromisso>(CHAVE_COMPROMISSOS);
+    const i = todos.findIndex((x) => x.id === c.id);
+    if (i >= 0) todos[i] = c;
+    else todos.push(c);
+    gravar(CHAVE_COMPROMISSOS, todos);
+  },
+  async excluirCompromisso(id) {
+    gravar(CHAVE_COMPROMISSOS, ler<Compromisso>(CHAVE_COMPROMISSOS).filter((x) => x.id !== id));
   },
   async listarLicoes() {
     return ordenarLicoes(ler<Licao>(CHAVE_LICOES).map(normalizarLicao));
@@ -137,6 +158,31 @@ const paraLinha = (m: Mensagem) => ({
 
 const COLUNAS = "id,titulo,texto_base,pasta,tipo,abordagem,estrutura,criado_em,atualizado_em";
 
+interface LinhaCompromisso {
+  id: string;
+  titulo: string;
+  local: string;
+  inicio: string;
+  tipo: Compromisso["tipo"];
+  contato: string;
+  observacoes: string;
+  mensagem_id: string | null;
+  licao_id: string | null;
+}
+const COLUNAS_COMPROMISSO = "id,titulo,local,inicio,tipo,contato,observacoes,mensagem_id,licao_id";
+const deLinhaCompromisso = (l: LinhaCompromisso): Compromisso =>
+  novoCompromisso({
+    id: l.id,
+    titulo: l.titulo,
+    local: l.local,
+    inicio: l.inicio,
+    tipo: l.tipo,
+    contato: l.contato ?? "",
+    observacoes: l.observacoes ?? "",
+    mensagemId: l.mensagem_id,
+    licaoId: l.licao_id,
+  });
+
 export function repositorioSupabase(sb: SupabaseClient): Repositorio {
   const falhar = (e: { message: string } | null) => {
     if (e) throw new Error(e.message);
@@ -172,13 +218,39 @@ export function repositorioSupabase(sb: SupabaseClient): Repositorio {
     async proximoCompromisso() {
       const { data, error } = await sb
         .from("compromissos")
-        .select("id,titulo,local,inicio")
+        .select(COLUNAS_COMPROMISSO)
         .gte("inicio", new Date().toISOString())
         .order("inicio", { ascending: true })
         .limit(1)
         .maybeSingle();
       falhar(error);
-      return (data as Compromisso | null) ?? null;
+      return data ? deLinhaCompromisso(data as LinhaCompromisso) : null;
+    },
+    async listarCompromissos() {
+      const { data, error } = await sb.from("compromissos").select(COLUNAS_COMPROMISSO).order("inicio", { ascending: true });
+      falhar(error);
+      return (data as LinhaCompromisso[]).map(deLinhaCompromisso);
+    },
+    async salvarCompromisso(c) {
+      const { error } = await sb.from("compromissos").upsert(
+        {
+          id: c.id,
+          titulo: c.titulo,
+          local: c.local,
+          inicio: c.inicio,
+          tipo: c.tipo,
+          contato: c.contato,
+          observacoes: c.observacoes,
+          mensagem_id: c.mensagemId,
+          licao_id: c.licaoId,
+        },
+        { onConflict: "id" },
+      );
+      falhar(error);
+    },
+    async excluirCompromisso(id) {
+      const { error } = await sb.from("compromissos").delete().eq("id", id);
+      falhar(error);
     },
     async listarLicoes() {
       const { data, error } = await sb.from("licoes").select("id,dados").order("data", { ascending: false });

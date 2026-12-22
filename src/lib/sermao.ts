@@ -100,11 +100,43 @@ export interface Mensagem {
   atualizadoEm: string;
 }
 
+export type TipoCompromisso = "pregacao" | "aula" | "ministracao" | "outro";
+
+export const TIPOS_COMPROMISSO: { id: TipoCompromisso; nome: string }[] = [
+  { id: "pregacao", nome: "Pregação" },
+  { id: "aula", nome: "Aula EBD" },
+  { id: "ministracao", nome: "Ministração" },
+  { id: "outro", nome: "Outro" },
+];
+
 export interface Compromisso {
   id: string;
   titulo: string;
+  /** Igreja ou local. */
   local: string;
+  /** Data e hora (ISO). */
   inicio: string;
+  tipo: TipoCompromisso;
+  /** Quem convidou / contato. */
+  contato: string;
+  observacoes: string;
+  mensagemId: string | null;
+  licaoId: string | null;
+}
+
+export function novoCompromisso(parcial: Partial<Compromisso> = {}): Compromisso {
+  return {
+    titulo: "",
+    local: "",
+    inicio: new Date().toISOString(),
+    tipo: "pregacao",
+    contato: "",
+    observacoes: "",
+    mensagemId: null,
+    licaoId: null,
+    ...parcial,
+    id: parcial.id ?? novoId(),
+  };
 }
 
 export function novoId(): string {

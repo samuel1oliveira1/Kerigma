@@ -1051,3 +1051,153 @@ body:has(.telao) .nav-inferior {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ─── Versículo do dia ─────────────────────────────────────── */
+.versiculo-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: var(--borda);
+  background: linear-gradient(160deg, rgba(232, 194, 106, 0.12), rgba(255, 255, 255, 0.04));
+}
+.texto-versiculo {
+  margin: 0;
+  font-family: var(--fonte-leitura);
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--texto);
+}
+.ref-versiculo {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ouro-claro);
+}
+
+/* ─── Agenda ───────────────────────────────────────────────── */
+.calendario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.grade-calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dia-semana {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--texto-2);
+  padding: 4px 0;
+}
+.dia {
+  position: relative;
+  aspect-ratio: 1 / 0.86;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.dia.fora {
+  color: var(--placeholder);
+  opacity: 0.55;
+}
+.dia.hoje {
+  border-color: var(--borda);
+  color: var(--ouro-claro);
+  font-weight: 700;
+}
+.dia.selecionado {
+  background: var(--ouro-gradiente);
+  color: var(--texto-no-ouro);
+  font-weight: 700;
+}
+.pontos {
+  display: flex;
+  gap: 3px;
+}
+.ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ouro);
+}
+.ponto.aula,
+.faixa-tipo.aula {
+  background: #7dd3fc;
+}
+.ponto.ministracao,
+.faixa-tipo.ministracao {
+  background: #c4b5fd;
+}
+.ponto.outro,
+.faixa-tipo.outro {
+  background: var(--texto-2);
+}
+.dia.selecionado .ponto {
+  background: var(--texto-no-ouro);
+}
+.item-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.item-agenda-corpo {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  width: 100%;
+}
+.faixa-tipo {
+  width: 4px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ouro);
+}
+.fundo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.folha-formulario {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: #0b1438;
+  border: 1px solid var(--borda);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (min-width: 700px) {
+  .fundo-modal {
+    align-items: center;
+  }
+  .folha-formulario {
+    border-radius: 20px;
+    border-bottom: 1px solid var(--borda);
+  }
+}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useExigirSessao } from "@/lib/sessao";
 import {
   PASTAS,
+  TIPOS_COMPROMISSO,
   mensagemExemplo,
   nomePasta,
   nomeTipo,
@@ -14,6 +15,7 @@ import {
   type Pasta,
 } from "@/lib/sermao";
 import { IconeMais, IconePasta, IconeSair } from "@/components/Icones";
+import { VersiculoDoDia } from "@/components/VersiculoDoDia";
 
 const DIAS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
@@ -138,11 +140,8 @@ export default function Inicio() {
         )}
       </header>
 
-      <section style={{ paddingTop: 18 }}>
-        <p className="versiculo" style={{ margin: 0 }}>
-          “A glória do Senhor encheu a casa” · 2Cr 7:1
-        </p>
-        <h1 className="titulo" style={{ fontSize: 26, marginTop: 8 }}>
+      <section style={{ paddingTop: 10 }}>
+        <h1 className="titulo" style={{ fontSize: 26 }}>
           Paz do Senhor{s.nome ? "," : "!"}
           {s.nome && (
             <>
@@ -152,6 +151,8 @@ export default function Inicio() {
           )}
         </h1>
       </section>
+
+      <VersiculoDoDia />
 
       {compromisso && dataComp ? (
         <Link href="/agenda" className="cartao linha" style={{ gap: 12 }}>
@@ -179,9 +180,17 @@ export default function Inicio() {
           </span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="secundario" style={{ fontSize: 12, display: "block" }}>
-              Próximo compromisso · {formatarHora(dataComp)}
+              Próximo compromisso · {dataComp.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })},{" "}
+              {formatarHora(dataComp)}
             </span>
-            <span style={{ fontSize: 15, fontWeight: 600, display: "block" }}>{compromisso.titulo}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, display: "block" }}>
+              {compromisso.titulo || TIPOS_COMPROMISSO.find((t) => t.id === compromisso.tipo)?.nome}
+            </span>
+            {compromisso.local && (
+              <span className="secundario" style={{ fontSize: 12, display: "block" }}>
+                {compromisso.local}
+              </span>
+            )}
           </span>
         </Link>
       ) : (
