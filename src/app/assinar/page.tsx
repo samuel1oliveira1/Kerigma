@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSessao } from "@/lib/sessao";
 import { PRECOS, formatarPreco, type Plano } from "@/lib/acesso";
 import { chamarAssinatura } from "@/lib/assinatura-cliente";
+import { PROJETO } from "@/lib/projeto";
 
 const VANTAGENS = [
   "Editor de sermões com a estrutura da Homilética",
@@ -55,28 +56,51 @@ export default function Assinar() {
           KERIGMA
         </div>
         <h1 className="titulo" style={{ fontSize: 24 }}>
-          {sit?.tipo === "vencido"
-            ? sit.motivo === "teste"
-              ? "Seus 7 dias grátis terminaram"
-              : "Sua assinatura venceu"
-            : "Assine o Kerigma"}
+          {PROJETO.titulo}
         </h1>
-        <p className="secundario" style={{ margin: 0, lineHeight: 1.5 }}>
-          {sit?.tipo === "vencido"
-            ? "Suas mensagens e aulas continuam guardadas. Assine para continuar preparando e pregando com o Kerigma."
-            : sit?.tipo === "teste"
-              ? `Você ainda tem ${sit.dias} dia${sit.dias > 1 ? "s" : ""} grátis. Assine quando quiser, sem perder nada.`
-              : "Continue preparando e pregando com o Kerigma."}
-        </p>
+        {sit?.tipo === "vencido" && (
+          <p className="aviso" style={{ margin: 0 }}>
+            {sit.motivo === "teste" ? "Seus 7 dias grátis terminaram." : "Seu período de apoio terminou."} Suas mensagens e
+            aulas continuam guardadas: torne-se apoiador para continuar usando o Kerigma.
+          </p>
+        )}
+        {sit?.tipo === "teste" && (
+          <p className="secundario" style={{ margin: 0, lineHeight: 1.5 }}>
+            Você ainda tem {sit.dias} dia{sit.dias > 1 ? "s" : ""} grátis. Apoie quando quiser, sem perder nada.
+          </p>
+        )}
       </header>
 
-      <ul className="cartao lista-vantagens">
-        {VANTAGENS.map((v) => (
-          <li key={v}>{v}</li>
-        ))}
-      </ul>
+      <section className="cartao projeto" aria-label="Sobre o projeto">
+        <p style={{ margin: 0, lineHeight: 1.6 }}>{PROJETO.chamada}</p>
+        <div className="frentes">
+          {PROJETO.frentes.map((f) => (
+            <div key={f.titulo} className="frente">
+              <strong>{f.titulo}</strong>
+              <span className="secundario">{f.texto}</span>
+            </div>
+          ))}
+        </div>
+        <p className="versiculo" style={{ margin: 0 }}>
+          {PROJETO.versiculo}
+        </p>
+        <p className="secundario" style={{ margin: 0, lineHeight: 1.55, fontSize: 14 }}>
+          {PROJETO.convite}
+        </p>
+      </section>
 
-      <div className="planos" role="radiogroup" aria-label="Plano">
+      <details className="cartao" style={{ padding: "12px 16px" }}>
+        <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 14 }}>O que o apoiador usa no Kerigma</summary>
+        <ul className="lista-vantagens" style={{ padding: "10px 0 0" }}>
+          {VANTAGENS.map((v) => (
+            <li key={v}>{v}</li>
+          ))}
+        </ul>
+      </details>
+
+      <span className="rotulo">Escolha como apoiar</span>
+
+      <div className="planos" role="radiogroup" aria-label="Forma de apoio">
         {(["anual", "mensal"] as Plano[]).map((p) => (
           <button
             key={p}
@@ -88,7 +112,7 @@ export default function Assinar() {
           >
             {p === "anual" && economia > 0 && <span className="selo-economia">Economize {economia}%</span>}
             <span className="rotulo" style={{ fontSize: 11 }}>
-              {p === "anual" ? "Anual" : "Mensal"}
+              {p === "anual" ? "Apoio anual" : "Apoio mensal"}
             </span>
             <span className="preco">{formatarPreco(PRECOS[p])}</span>
             <span className="secundario" style={{ fontSize: 12 }}>
@@ -102,8 +126,8 @@ export default function Assinar() {
         <span className="rotulo">E-mail da sua conta do Mercado Pago</span>
         <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
         <span className="secundario" style={{ fontSize: 12, lineHeight: 1.4 }}>
-          Use o mesmo e-mail com que você entra no Mercado Pago. O pagamento é no cartão de crédito, renovado
-          automaticamente. Você pode cancelar quando quiser.
+          Use o mesmo e-mail com que você entra no Mercado Pago. A contribuição é no cartão de crédito, renovada
+          automaticamente. Você pode encerrar quando quiser.
         </span>
       </label>
 
@@ -114,7 +138,7 @@ export default function Assinar() {
       )}
 
       <button className="botao-ouro" style={{ minHeight: 54 }} onClick={assinar} disabled={enviando || !email}>
-        {enviando ? "Abrindo o Mercado Pago…" : `Assinar plano ${plano} · ${formatarPreco(PRECOS[plano])}`}
+        {enviando ? "Abrindo o Mercado Pago…" : `Quero apoiar · ${formatarPreco(PRECOS[plano])}${plano === "anual" ? " por ano" : " por mês"}`}
       </button>
 
       <div className="linha entre">

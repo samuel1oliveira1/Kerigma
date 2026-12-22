@@ -43,7 +43,7 @@ function Conta() {
         const { status } = await chamarAssinatura<{ status: string | null }>("PUT");
         await s.recarregarPerfil();
         if (status === "authorized") {
-          setAviso("Assinatura confirmada! Obrigado por apoiar o Kerigma. Deus abençoe o seu ministério.");
+          setAviso("Apoio confirmado! Muito obrigado por semear neste projeto. Deus abençoe o seu ministério.");
           return;
         }
       } catch {
@@ -125,7 +125,7 @@ function Conta() {
       {s.modo === "nuvem" && (
         <section className="cartao" style={{ display: "flex", flexDirection: "column", gap: 10 }} aria-labelledby="t-assinatura">
           <h2 id="t-assinatura" className="rotulo" style={{ margin: 0 }}>
-            Assinatura
+            Apoio ao projeto
           </h2>
           {sit?.tipo === "cortesia" && <p style={{ margin: 0 }}>Acesso liberado (cortesia).</p>}
           {sit?.tipo === "teste" && (
@@ -135,15 +135,15 @@ function Conta() {
           )}
           {sit?.tipo === "assinante" && (
             <p style={{ margin: 0 }}>
-              Plano {sit.plano ?? ""} {sit.cancelada ? "cancelado" : "ativo"}
-              {sit.ate ? (sit.cancelada ? ` · acesso até ${dataCurta(sit.ate)}` : ` · próxima cobrança em ${dataCurta(sit.ate)}`) : ""}.
+              {sit.cancelada ? "Apoio encerrado" : `Apoiador ${sit.plano ?? ""} ✦ obrigado!`}
+              {sit.ate ? (sit.cancelada ? ` Acesso até ${dataCurta(sit.ate)}.` : ` Próxima contribuição em ${dataCurta(sit.ate)}.`) : ""}
             </p>
           )}
           {sit?.tipo === "vencido" && <p style={{ margin: 0 }}>Seu acesso venceu.</p>}
 
           {(sit?.tipo === "teste" || sit?.tipo === "vencido" || (sit?.tipo === "assinante" && sit.cancelada)) && (
             <Link href="/assinar" className="botao-ouro">
-              Assinar
+              Apoiar o projeto
             </Link>
           )}
           {sit?.tipo === "assinante" && !sit.cancelada && (
@@ -152,15 +152,15 @@ function Conta() {
               style={{ color: "var(--perigo)" }}
               disabled={ocupado}
               onClick={() => {
-                if (!confirm("Cancelar a assinatura? Você continua com acesso até o fim do período já pago.")) return;
+                if (!confirm("Encerrar o apoio? Você continua com acesso até o fim do período já contribuído.")) return;
                 executar(async () => {
                   await chamarAssinatura("DELETE");
                   await s.recarregarPerfil();
-                  setAviso("Assinatura cancelada. Não haverá novas cobranças.");
+                  setAviso("Apoio encerrado. Não haverá novas cobranças. Obrigado por ter semeado!");
                 });
               }}
             >
-              Cancelar assinatura
+              Encerrar apoio
             </button>
           )}
         </section>

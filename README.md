@@ -159,6 +159,6 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 | `SUPABASE_SECRET_KEY` | chave secreta (service_role) — **segredo** |
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago — **segredo** |
 | `MP_WEBHOOK_SECRET` | assinatura secreta do webhook — **segredo** |
-| `NEXT_PUBLIC_PRECO_MENSAL` / `NEXT_PUBLIC_PRECO_ANUAL` | preços (padrão 19.90 e 199.90) |
+| `NEXT_PUBLIC_PRECO_MENSAL` / `NEXT_PUBLIC_PRECO_ANUAL` | preços (padrão 19.90 e 174.90) |
 
 Depois de salvar as variáveis, faça um novo deploy (Deployments → Redeploy).

@@ -1340,3 +1340,28 @@ body:has(.telao) .nav-inferior {
   font-size: 14px;
   font-weight: 600;
 }
+.projeto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(160deg, rgba(232, 194, 106, 0.1), rgba(255, 255, 255, 0.03));
+}
+.frentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.frente {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.frente strong {
+  color: var(--ouro-claro);
+  font-size: 14px;
+}

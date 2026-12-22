@@ -18,7 +18,7 @@ export class ErroServidor extends Error {
 export function supabaseAdmin(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const chave = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !chave) throw new ErroServidor("Assinaturas ainda não configuradas (Supabase).", 503);
+  if (!url || !chave) throw new ErroServidor("O apoio pelo app ainda não foi ativado.", 503);
   return createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
@@ -33,7 +33,7 @@ export async function usuarioDaRequisicao(req: Request) {
 
 async function mp<T>(caminho: string, init: RequestInit = {}): Promise<T> {
   const token = process.env.MP_ACCESS_TOKEN;
-  if (!token) throw new ErroServidor("Assinaturas ainda não configuradas (Mercado Pago).", 503);
+  if (!token) throw new ErroServidor("O apoio pelo app ainda não foi ativado (Mercado Pago).", 503);
   const r = await fetch(`${MP}${caminho}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...init.headers },
@@ -67,7 +67,7 @@ export async function criarAssinatura(opc: {
   const p = await mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
-      reason: anual ? "Kerigma · Plano anual" : "Kerigma · Plano mensal",
+      reason: anual ? "Apoio anual ao projeto Kerigma" : "Apoio mensal ao projeto Kerigma",
       external_reference: opc.usuarioId,
       payer_email: opc.emailPagador,
       back_url: `${opc.origem}/conta?assinatura=retorno`,

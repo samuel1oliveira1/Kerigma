@@ -59,7 +59,7 @@ export async function DELETE(req: Request) {
   try {
     const u = await usuarioDaRequisicao(req);
     const id = await assinaturaAtual(u.id);
-    if (!id) throw new ErroServidor("Nenhuma assinatura encontrada.", 404);
+    if (!id) throw new ErroServidor("Nenhum apoio ativo encontrado.", 404);
     return NextResponse.json({ status: await cancelarAssinatura(id) });
   } catch (e) {
     return responderErro(e);

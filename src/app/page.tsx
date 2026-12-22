@@ -132,7 +132,7 @@ export default function Inicio() {
               Mudar nome
             </button>
             <Link className="pilula" href="/conta">
-              Minha conta{s.modo === "nuvem" ? " e assinatura" : ""}
+              Minha conta{s.modo === "nuvem" ? " e apoio" : ""}
             </Link>
             <button
               className="pilula"
@@ -166,7 +166,7 @@ export default function Inicio() {
             ✦ Teste grátis: {s.situacao.dias} dia{s.situacao.dias > 1 ? "s" : ""} restante{s.situacao.dias > 1 ? "s" : ""}
           </span>
           <Link href="/assinar" className="pilula">
-            Assinar
+            Apoiar
           </Link>
         </div>
       )}

@@ -18,7 +18,7 @@ export type Situacao =
 
 export const PRECOS: Record<Plano, number> = {
   mensal: Number(process.env.NEXT_PUBLIC_PRECO_MENSAL ?? 19.9),
-  anual: Number(process.env.NEXT_PUBLIC_PRECO_ANUAL ?? 199.9),
+  anual: Number(process.env.NEXT_PUBLIC_PRECO_ANUAL ?? 174.9),
 };
 
 export const formatarPreco = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
