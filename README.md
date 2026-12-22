@@ -136,3 +136,29 @@ venv/bin/python scripts/biblia/gerar.py --blivre biblia.publica/versoes/blivre/j
 ## Próximas etapas
 
 7 · Indicações · 8 · Painel do desenvolvedor.
+
+## Versículo do dia, Agenda, Telão por QR Code e Assinatura
+
+- **Versículo do dia** (`src/lib/versiculos.ts`): 116 textos sobre pregação, oração, Palavra, Espírito Santo e fé; um por dia, com texto da Bíblia Livre.
+- **Agenda** (`/agenda`): calendário do mês, convites para pregar, aulas da EBD, ministrações; ligação com mensagem ou lição; atalho para o Google Agenda. Migração `0003_agenda.sql`.
+- **Telão em outro aparelho**: o computador do data show abre `/telao`, que mostra um QR Code e um código de 6 letras. O tablet lê o QR (ou digita o código em Pregar → Telão) e os tópicos passam pelo canal em tempo real do Supabase (Realtime Broadcast). Sem Supabase, o telão funciona só no mesmo aparelho (janela extra).
+- **Contas e assinatura**: e-mail e senha ou Google (Supabase Auth), 7 dias grátis, plano mensal ou anual pelo Mercado Pago (assinaturas / preapproval). Migração `0004_assinatura.sql`. Para liberar acesso sem pagar, marque `cortesia = true` no perfil.
+
+### Configurar (uma vez)
+
+1. **Supabase**: crie o projeto, rode as migrações `supabase/migrations/0001…0004` no SQL Editor.
+   - Authentication → URL Configuration: Site URL `https://kerigma-xi.vercel.app`; Redirect URLs `https://kerigma-xi.vercel.app/**`.
+   - Authentication → Providers → Google: ative com o Client ID e Secret criados no Google Cloud (OAuth, redirect `https://<projeto>.supabase.co/auth/v1/callback`).
+2. **Mercado Pago**: em Suas integrações, crie uma aplicação; copie o *Access Token* de produção. Em Webhooks, cadastre `https://kerigma-xi.vercel.app/api/mercadopago` com o evento **Planos e assinaturas** (e Pagamentos de assinaturas) e copie a *assinatura secreta*.
+3. **Vercel → Settings → Environment Variables**:
+
+| Variável | O que é |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave pública (anon / publishable) |
+| `SUPABASE_SECRET_KEY` | chave secreta (service_role) — **segredo** |
+| `MP_ACCESS_TOKEN` | Access Token do Mercado Pago — **segredo** |
+| `MP_WEBHOOK_SECRET` | assinatura secreta do webhook — **segredo** |
+| `NEXT_PUBLIC_PRECO_MENSAL` / `NEXT_PUBLIC_PRECO_ANUAL` | preços (padrão 19.90 e 199.90) |
+
+Depois de salvar as variáveis, faça um novo deploy (Deployments → Redeploy).

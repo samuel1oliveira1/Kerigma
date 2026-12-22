@@ -293,5 +293,6 @@ export const CANAL_TELAO = "kerigma:telao";
 
 export type MensagemTelao =
   | { tipo: "slide"; slide: Slide; preto: boolean; mensagem: string }
-  | { tipo: "ola" }
+  /** "Estou aqui": quem enviou (o telão só responde ao púlpito, e vice-versa). */
+  | { tipo: "ola"; de: "pulpito" | "telao" }
   | { tipo: "fim" };

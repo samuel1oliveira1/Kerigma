@@ -126,6 +126,9 @@ export default function Inicio() {
             >
               Mudar nome
             </button>
+            <Link className="pilula" href="/conta">
+              Minha conta{s.modo === "nuvem" ? " e assinatura" : ""}
+            </Link>
             <button
               className="pilula"
               onClick={async () => {
@@ -151,6 +154,17 @@ export default function Inicio() {
           )}
         </h1>
       </section>
+
+      {s.situacao?.tipo === "teste" && (
+        <div className="faixa-teste">
+          <span>
+            ✦ Teste grátis: {s.situacao.dias} dia{s.situacao.dias > 1 ? "s" : ""} restante{s.situacao.dias > 1 ? "s" : ""}
+          </span>
+          <Link href="/assinar" className="pilula">
+            Assinar
+          </Link>
+        </div>
+      )}
 
       <VersiculoDoDia />
 

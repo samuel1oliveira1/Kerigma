@@ -15,7 +15,7 @@ const ITENS = [
 export function NavInferior() {
   const caminho = usePathname() ?? "/";
   // O editor e o púlpito têm a própria barra de ações; entrada e telão não têm menu.
-  if (["/entrar", "/mensagem", "/telao", "/ebd/aula"].some((p) => caminho.startsWith(p))) return null;
+  if (["/entrar", "/mensagem", "/telao", "/ebd/aula", "/assinar", "/conectar"].some((p) => caminho.startsWith(p))) return null;
   return (
     <nav className="nav-inferior" aria-label="Menu principal">
       <ul>

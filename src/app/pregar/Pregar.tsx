@@ -7,7 +7,14 @@ import { useExigirSessao } from "@/lib/sessao";
 import { nomePasta, type Mensagem } from "@/lib/sermao";
 import type { Licao } from "@/lib/licao";
 import {
-  CANAL_TELAO,
+  abrirCanalTelao,
+  guardarCodigoLigado,
+  lerCodigoLigado,
+  normalizarCodigo,
+  telaoRemotoDisponivel,
+  type CanalTelao,
+} from "@/lib/canal-telao";
+import {
   corDoTempo,
   formatarTempo,
   montarTopicos,
@@ -221,7 +228,9 @@ function Pulpito({ fonte }: { fonte: Fonte }) {
   const [est, setEst] = useState<EstadoPregacao | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
   const [telaoVisto, setTelaoVisto] = useState(0);
-  const canal = useRef<BroadcastChannel | null>(null);
+  const canal = useRef<CanalTelao | null>(null);
+  const [codigoTelao, setCodigoTelao] = useState<string | null>(null);
+  const [painelTelao, setPainelTelao] = useState(false);
   const areaNotas = useRef<HTMLDivElement>(null);
 
   // Estado guardado (tópico e cronômetro)
@@ -277,27 +286,35 @@ function Pulpito({ fonte }: { fonte: Fonte }) {
   const enviar = useCallback(() => {
     if (!canal.current || !atual || !est) return;
     const msg: MensagemTelao = { tipo: "slide", slide: atual.slide, preto: est.preto, mensagem: fonte.titulo };
-    canal.current.postMessage(msg);
+    canal.current.enviar(msg);
   }, [atual, est, fonte.titulo]);
   const enviarRef = useRef(enviar);
   enviarRef.current = enviar;
 
+  // Telão ligado por código (outro aparelho) — lido ao abrir o púlpito.
   useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const c = new BroadcastChannel(CANAL_TELAO);
-    canal.current = c;
-    c.onmessage = (ev: MessageEvent<MensagemTelao>) => {
-      if (ev.data?.tipo === "ola") {
+    setCodigoTelao(lerCodigoLigado());
+    // Guarda onde está a pregação, para voltar depois de ler o QR Code do telão.
+    localStorage.setItem("kerigma:ultimo-pulpito", window.location.pathname + window.location.search);
+  }, []);
+
+  useEffect(() => {
+    const c = abrirCanalTelao(codigoTelao, (m) => {
+      if (m.tipo === "ola" && m.de === "telao") {
         setTelaoVisto(Date.now());
         enviarRef.current();
-      } else if (ev.data?.tipo === "fim") setTelaoVisto(0);
-    };
-    c.postMessage({ tipo: "ola" } satisfies MensagemTelao);
+      } else if (m.tipo === "fim") setTelaoVisto(0);
+    });
+    canal.current = c;
+    c.enviar({ tipo: "ola", de: "pulpito" });
+    // Pergunta de novo de tempos em tempos (o telão pode ter sido aberto depois).
+    const t = setInterval(() => c.enviar({ tipo: "ola", de: "pulpito" }), 5000);
     return () => {
-      c.close();
+      clearInterval(t);
+      c.fechar();
       canal.current = null;
     };
-  }, []);
+  }, [codigoTelao]);
   useEffect(() => enviar(), [enviar]);
 
   // Atalhos de teclado e passador de slides (setas, PageUp/PageDown, espaço)
@@ -345,9 +362,15 @@ function Pulpito({ fonte }: { fonte: Fonte }) {
     if (passadoSeg > 5 && !confirm("Zerar o cronômetro?")) return;
     mudar((e) => ({ ...e, acumulado: 0, inicio: null }));
   };
-  const abrirTelao = () => {
+  const abrirTelaoAqui = () => {
     const w = window.open("/telao", "kerigma-telao", "popup,width=1280,height=720");
     if (!w) alert("O navegador bloqueou a janela do telão. Permita janelas (pop-ups) para o Kerigma e tente de novo.");
+    setPainelTelao(false);
+  };
+  const ligarCodigo = (c: string | null) => {
+    guardarCodigoLigado(c);
+    setTelaoVisto(0);
+    setCodigoTelao(c);
   };
   const refBiblia = atual.slide.ref || fonte.refPadrao;
 
@@ -362,9 +385,14 @@ function Pulpito({ fonte }: { fonte: Fonte }) {
         <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: "var(--texto-3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {[fonte.titulo, fonte.subtitulo].filter(Boolean).join(" · ")}
         </div>
-        <button type="button" className={`selo-telao${conectado ? " ligado" : ""}`} onClick={abrirTelao}>
+        <button
+          type="button"
+          className={`selo-telao${conectado ? " ligado" : ""}`}
+          aria-haspopup="dialog"
+          onClick={() => (telaoRemotoDisponivel ? setPainelTelao(true) : abrirTelaoAqui())}
+        >
           <span aria-hidden="true" />
-          {conectado ? "Telão conectado" : "Abrir telão"}
+          {conectado ? "Telão conectado" : codigoTelao ? `Telão ${codigoTelao}…` : "Telão"}
         </button>
       </header>
 
@@ -510,6 +538,98 @@ function Pulpito({ fonte }: { fonte: Fonte }) {
           Próximo
         </button>
       </nav>
+
+      {painelTelao && (
+        <PainelTelao
+          codigo={codigoTelao}
+          conectado={conectado}
+          aoLigar={ligarCodigo}
+          aoAbrirAqui={abrirTelaoAqui}
+          aoFechar={() => setPainelTelao(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PainelTelao({
+  codigo,
+  conectado,
+  aoLigar,
+  aoAbrirAqui,
+  aoFechar,
+}: {
+  codigo: string | null;
+  conectado: boolean;
+  aoLigar: (c: string | null) => void;
+  aoAbrirAqui: () => void;
+  aoFechar: () => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const valido = normalizarCodigo(texto).length === 6;
+  return (
+    <div className="fundo-modal" onClick={aoFechar}>
+      <div className="folha-formulario" role="dialog" aria-modal="true" aria-label="Telão" onClick={(e) => e.stopPropagation()}>
+        <div className="linha entre">
+          <h2 className="titulo" style={{ fontSize: 18, margin: 0 }}>
+            Telão
+          </h2>
+          <button type="button" className="botao-icone" aria-label="Fechar" onClick={aoFechar}>
+            ✕
+          </button>
+        </div>
+
+        {codigo && (
+          <div className="cartao-suave linha entre" style={{ gap: 10 }}>
+            <span style={{ fontSize: 14 }}>
+              {conectado ? "✓ Ligado ao telão " : "Procurando o telão "}
+              <b style={{ letterSpacing: 2 }}>{codigo}</b>
+              {!conectado && "…"}
+            </span>
+            <button type="button" className="pilula" onClick={() => aoLigar(null)}>
+              Desligar
+            </button>
+          </div>
+        )}
+
+        <p className="secundario" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
+          <b style={{ color: "var(--texto)" }}>Telão em outro aparelho</b> (computador do data show): abra{" "}
+          <b style={{ color: "var(--ouro-claro)" }}>{typeof location !== "undefined" ? `${location.host}/telao` : "/telao"}</b> no
+          computador. Vai aparecer um QR Code: aponte a câmera deste aparelho para ele, ou digite o código abaixo.
+        </p>
+        <form
+          className="linha"
+          style={{ gap: 8 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (valido) {
+              aoLigar(normalizarCodigo(texto));
+              setTexto("");
+            }
+          }}
+        >
+          <input
+            className="campo"
+            aria-label="Código do telão"
+            placeholder="Código (6 letras)"
+            autoCapitalize="characters"
+            autoComplete="off"
+            value={texto}
+            onChange={(e) => setTexto(normalizarCodigo(e.target.value))}
+            style={{ flex: 1, letterSpacing: 3, fontWeight: 700, textTransform: "uppercase" }}
+          />
+          <button className="botao-ouro" disabled={!valido}>
+            Ligar
+          </button>
+        </form>
+
+        <button type="button" className="botao-contorno" onClick={aoAbrirAqui}>
+          Abrir o telão neste aparelho
+        </button>
+        <p className="secundario" style={{ margin: 0, fontSize: 12 }}>
+          Use “neste aparelho” quando o próprio computador ou tablet estiver ligado ao projetor (janela extra).
+        </p>
+      </div>
     </div>
   );
 }
