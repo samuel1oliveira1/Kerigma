@@ -98,7 +98,7 @@ HOOK_IMPACT = TL[0]['t0'] + (4.55 - 3.9) / .55
 ABRE = [(0.10, 1.25, 'Isso aconteceu.'), (1.40, 2.45, 'E tá na Bíblia.')]
 seg('take', 2.7, src=TAKE_ABRE, ov=lambda d, t, r: caption(d, *timed_words(ABRE, r)))
 # 3) Jacó sozinho
-V3 = 'Jacó, porém, ficou só;'.split()
+V3 = 'Porém, ficou só;'.split()
 seg('clip', 5.0, src=C3, start=2.0, dur=5.0, speed=1, cx=lambda r: .38 + .32 * min(1, r / 5.0) ** 1.2,
     ov=lambda d, t, r: (title(d, 'FICOU SOZINHO'), caption(d, V3, word_count(r, .3, 2.6, len(V3)))))
 # 4) A luta (como estava)
